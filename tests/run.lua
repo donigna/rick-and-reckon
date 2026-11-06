@@ -70,6 +70,49 @@ for i = 1, #list1 do
   assert_eq("Shuffle deterministic at " .. i, list1[i], list2[i])
 end
 
+print("=== Running T02 Tests: Deck ===")
+local Deck = require("core.deck")
+Deck.resetUid()
+
+local startingDeck = data.config.startingDeck
+local deck = Deck.new(startingDeck, RNG.new(100))
+assert_eq("Starting deck size", #deck.allCards, 12)
+
+-- Reset for battle
+deck:resetForBattle()
+assert_eq("Draw pile initialized", #deck.drawPile, 12)
+assert_eq("Discard pile empty", #deck.discardPile, 0)
+assert_eq("Exhaust pile empty", #deck.exhaustPile, 0)
+
+-- Draw until empty
+local drawnCards = {}
+while deck:canDraw() do
+  local c = deck:draw()
+  table.insert(drawnCards, c)
+end
+assert_eq("Drawn all cards", #drawnCards, 12)
+assert_eq("Draw pile empty now", #deck.drawPile, 0)
+assert_true("Draw from empty returns nil", deck:draw() == nil)
+
+-- Discard half, simulate Table keeping the other half
+local tableCards = {}
+for i = 1, 6 do
+  table.insert(tableCards, drawnCards[i])
+end
+for i = 7, 12 do
+  deck:discard(drawnCards[i])
+end
+assert_eq("Discard pile has 6", #deck.discardPile, 6)
+
+-- Drawing should reshuffle ONLY discard pile (6 cards), Table cards (6) must NOT be included
+local reshuffledDrawn = {}
+while deck:canDraw() do
+  table.insert(reshuffledDrawn, deck:draw())
+end
+assert_eq("Reshuffled draw count", #reshuffledDrawn, 6)
+assert_eq("Discard pile empty after reshuffle", #deck.discardPile, 0)
+assert_eq("Table cards still untouched", #tableCards, 6)
+
 print(string.format("Tests finished: %d passed, %d failed", passed, failed))
 if failed > 0 then
   os.exit(1)
