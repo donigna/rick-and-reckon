@@ -252,22 +252,26 @@ function Battle:executeEnemyTurn()
     return
   end
 
-  local intent = self.enemy.intent
-  if intent then
-    if intent.type == "attack" or intent.type == "heavy_attack" then
-      local dmg = intent.damage or 0
-      local unblocked = math.max(0, dmg - self.player.block)
-      self.player.hp = math.max(0, self.player.hp - unblocked)
-    elseif intent.type == "squeeze" then
-      local dmg = intent.damage or 0
-      local unblocked = math.max(0, dmg - self.player.block)
-      self.player.hp = math.max(0, self.player.hp - unblocked)
-      self.squeezeDebuff = intent.bustLimitReduction or 2
-    elseif intent.type == "curse" then
-      local count = intent.count or 1
-      for _ = 1, count do
-        local dud = Deck.createInstance("dud")
-        self.deck:addTemporaryToDraw(dud, true)
+  if self.enemy.executeIntent then
+    self.enemy:executeIntent(self)
+  else
+    local intent = self.enemy.intent
+    if intent then
+      if intent.type == "attack" or intent.type == "heavy_attack" then
+        local dmg = intent.damage or 0
+        local unblocked = math.max(0, dmg - self.player.block)
+        self.player.hp = math.max(0, self.player.hp - unblocked)
+      elseif intent.type == "squeeze" then
+        local dmg = intent.damage or 0
+        local unblocked = math.max(0, dmg - self.player.block)
+        self.player.hp = math.max(0, self.player.hp - unblocked)
+        self.squeezeDebuff = intent.bustLimitReduction or 2
+      elseif intent.type == "curse" then
+        local count = intent.count or 1
+        for _ = 1, count do
+          local dud = Deck.createInstance("dud")
+          self.deck:addTemporaryToDraw(dud, true)
+        end
       end
     end
   end
@@ -307,7 +311,9 @@ function Battle:cleanUp()
   self.table = {}
 
   -- 3. Cycle enemy intent
-  if self.enemy.intentPattern and #self.enemy.intentPattern > 0 then
+  if self.enemy.advanceIntent then
+    self.enemy:advanceIntent()
+  elseif self.enemy.intentPattern and #self.enemy.intentPattern > 0 then
     self.enemy.patternIndex = (self.enemy.patternIndex % #self.enemy.intentPattern) + 1
     self.enemy.intent = self.enemy.intentPattern[self.enemy.patternIndex]
   end

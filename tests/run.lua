@@ -404,6 +404,82 @@ assert_true("Upgrade succeeds", deckUp:upgradeCard(cardToUp))
 assert_eq("Chip bonus is 6", cardToUp.chipBonus, 6)
 assert_true("Cannot upgrade twice", not deckUp:canUpgrade(cardToUp))
 
+print("=== Running T07 Tests: Enemy AI & Boss Phase ===")
+local EnemyAI = require("core.enemy_ai")
+
+-- 1. Rookie Gambler loop
+local rookie = EnemyAI.new("rookie_gambler")
+assert_eq("Rookie intent 1", rookie.intent.type, "attack")
+assert_eq("Rookie damage 1", rookie.intent.damage, 5)
+rookie:advanceIntent()
+assert_eq("Rookie intent 2", rookie.intent.type, "attack")
+assert_eq("Rookie damage 2", rookie.intent.damage, 7)
+rookie:advanceIntent()
+assert_eq("Rookie loop back to intent 1", rookie.intent.damage, 5)
+
+-- 2. Croupier 3-step loop
+local croupier = EnemyAI.new("croupier")
+assert_eq("Croupier step 1", croupier.intent.damage, 7)
+croupier:advanceIntent()
+assert_eq("Croupier step 2", croupier.intent.damage, 7)
+croupier:advanceIntent()
+assert_eq("Croupier step 3", croupier.intent.type, "heavy_attack")
+assert_eq("Croupier heavy damage", croupier.intent.damage, 14)
+croupier:advanceIntent()
+assert_eq("Croupier loops to step 1", croupier.intent.damage, 7)
+
+-- 3. Loan Shark Squeeze in Battle
+local loanShark = EnemyAI.new("loan_shark")
+local bShark = Battle.new({ enemy = loanShark })
+assert_eq("Loan shark start intent", bShark.enemy.intent.type, "attack")
+-- Advance to squeeze
+bShark.enemy:advanceIntent()
+assert_eq("Loan shark second intent", bShark.enemy.intent.type, "squeeze")
+bShark.state = "enemy_turn"
+bShark:executeEnemyTurn()
+assert_eq("Player bust limit reduced to 19 after Squeeze", bShark.bustLimit, 19)
+
+-- 4. Shill Curse in Battle
+local shill = EnemyAI.new("shill")
+local bShill = Battle.new({ enemy = shill, rng = RNG.new(42) })
+local initialDrawCount = #bShill.deck.drawPile
+bShill.enemy:advanceIntent() -- advances to curse
+assert_eq("Shill intent is curse", bShill.enemy.intent.type, "curse")
+bShill.state = "enemy_turn"
+bShill:executeEnemyTurn()
+assert_eq("Draw pile increased by 1 Dud card", #bShill.deck.drawPile, initialDrawCount + 1)
+local hasDud = false
+for _, c in ipairs(bShill.deck.drawPile) do
+  if c.def.id == "dud" then hasDud = true break end
+end
+assert_true("Draw pile contains Dud", hasDud)
+
+-- 5. Boss THE HOUSE phase change & pattern reset
+local boss = EnemyAI.new("the_house")
+assert_eq("Boss max HP", boss.maxHp, 180)
+assert_eq("Boss initial intent", boss.intent.type, "attack")
+assert_eq("Boss initial damage", boss.intent.damage, 10)
+
+boss:advanceIntent()
+assert_eq("Boss step 2 intent", boss.intent.type, "squeeze")
+
+-- Now damage boss to <= 50% HP (90 HP or less)
+boss.hp = 90
+boss:advanceIntent()
+-- On phase change, pattern resets to index 1 of Phase 2
+assert_eq("Boss phase 2 currentPhaseIndex", boss.currentPhaseIndex, 2)
+assert_eq("Boss phase 2 step 1 intent", boss.intent.type, "attack")
+assert_eq("Boss phase 2 step 1 damage", boss.intent.damage, 14)
+
+boss:advanceIntent()
+assert_eq("Boss phase 2 step 2 intent", boss.intent.type, "curse")
+
+boss:advanceIntent()
+assert_eq("Boss phase 2 step 3 intent", boss.intent.type, "curse")
+
+boss:advanceIntent()
+assert_eq("Boss phase 2 loops to step 1", boss.intent.damage, 14)
+
 print(string.format("Tests finished: %d passed, %d failed", passed, failed))
 if failed > 0 then
   os.exit(1)
