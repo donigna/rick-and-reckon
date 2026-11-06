@@ -1,0 +1,209 @@
+{
+  "_doc": "chips='counted_value' means chips equal the value currently counted for the Ace (11 or 1). rank=null means the card never forms a pair.",
+  "cards": [
+    {
+      "id": "n2",
+      "name": "2",
+      "rank": "2",
+      "value": 2,
+      "chips": 2,
+      "addMult": 0,
+      "mulMult": 1,
+      "rarity": "standard",
+      "rewardable": false
+    },
+    {
+      "id": "n3",
+      "name": "3",
+      "rank": "3",
+      "value": 3,
+      "chips": 3,
+      "addMult": 0,
+      "mulMult": 1,
+      "rarity": "standard",
+      "rewardable": false
+    },
+    {
+      "id": "n4",
+      "name": "4",
+      "rank": "4",
+      "value": 4,
+      "chips": 4,
+      "addMult": 0,
+      "mulMult": 1,
+      "rarity": "standard",
+      "rewardable": false
+    },
+    {
+      "id": "n5",
+      "name": "5",
+      "rank": "5",
+      "value": 5,
+      "chips": 5,
+      "addMult": 0,
+      "mulMult": 1,
+      "rarity": "standard",
+      "rewardable": false
+    },
+    {
+      "id": "n6",
+      "name": "6",
+      "rank": "6",
+      "value": 6,
+      "chips": 6,
+      "addMult": 0,
+      "mulMult": 1,
+      "rarity": "standard",
+      "rewardable": false
+    },
+    {
+      "id": "n7",
+      "name": "7",
+      "rank": "7",
+      "value": 7,
+      "chips": 7,
+      "addMult": 0,
+      "mulMult": 1,
+      "rarity": "standard",
+      "rewardable": false
+    },
+    {
+      "id": "n8",
+      "name": "8",
+      "rank": "8",
+      "value": 8,
+      "chips": 8,
+      "addMult": 0,
+      "mulMult": 1,
+      "rarity": "standard",
+      "rewardable": false
+    },
+    {
+      "id": "n9",
+      "name": "9",
+      "rank": "9",
+      "value": 9,
+      "chips": 9,
+      "addMult": 0,
+      "mulMult": 1,
+      "rarity": "standard",
+      "rewardable": false
+    },
+    {
+      "id": "n10",
+      "name": "10",
+      "rank": "10",
+      "value": 10,
+      "chips": 10,
+      "addMult": 0,
+      "mulMult": 1,
+      "rarity": "standard",
+      "rewardable": false
+    },
+    {
+      "id": "ace",
+      "name": "Ace",
+      "rank": "A",
+      "value": 11,
+      "valueAlt": 1,
+      "chips": "counted_value",
+      "addMult": 0,
+      "mulMult": 1,
+      "rarity": "standard",
+      "rewardable": false
+    },
+    {
+      "id": "feather",
+      "name": "Feather",
+      "rank": "F",
+      "value": 2,
+      "chips": 0,
+      "addMult": 1,
+      "mulMult": 1,
+      "exhaust": true,
+      "rarity": "uncommon",
+      "rewardable": true,
+      "shopPrice": [
+        55,
+        70
+      ]
+    },
+    {
+      "id": "heavy_iron",
+      "name": "Heavy Iron",
+      "rank": "H",
+      "value": 9,
+      "chips": 27,
+      "addMult": 0,
+      "mulMult": 1,
+      "rarity": "common",
+      "rewardable": true,
+      "shopPrice": [
+        35,
+        45
+      ]
+    },
+    {
+      "id": "glass",
+      "name": "Glass Card",
+      "rank": "G",
+      "value": 4,
+      "chips": 12,
+      "addMult": 0,
+      "mulMult": 1.5,
+      "shatterChance": 0.25,
+      "shatterTiming": "cleanup_if_on_table",
+      "rarity": "rare",
+      "rewardable": true,
+      "shopPrice": [
+        80,
+        95
+      ]
+    },
+    {
+      "id": "eraser",
+      "name": "Eraser",
+      "rank": null,
+      "value": 0,
+      "chips": 0,
+      "addMult": 0,
+      "mulMult": 1,
+      "onDraw": "erase_previous_card_on_table",
+      "rarity": "uncommon",
+      "rewardable": true,
+      "shopPrice": [
+        55,
+        70
+      ]
+    },
+    {
+      "id": "golden_ticket",
+      "name": "Golden Ticket",
+      "rank": "GT",
+      "value": 5,
+      "chips": 5,
+      "addMult": 0,
+      "mulMult": 1,
+      "onStandCoins": 12,
+      "rarity": "common",
+      "rewardable": true,
+      "shopPrice": [
+        35,
+        45
+      ]
+    },
+    {
+      "id": "dud",
+      "name": "Dud",
+      "rank": null,
+      "value": 3,
+      "chips": 0,
+      "addMult": 0,
+      "mulMult": 1,
+      "curse": true,
+      "battleOnly": true,
+      "rarity": "none",
+      "rewardable": false
+    }
+  ]
+}

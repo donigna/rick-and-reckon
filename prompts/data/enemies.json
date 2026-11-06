@@ -1,0 +1,119 @@
+{
+  "_doc": "Patterns loop. Intent is shown before the player acts. Squeeze damage=3 is a v1.1 gap closed by this file (GDD said 'light damage'). Boss phase is evaluated when choosing the next intent; pattern index resets on phase change.",
+  "enemies": [
+    {
+      "id": "rookie_gambler",
+      "name": "Rookie Gambler",
+      "hp": 32,
+      "pool": "normal",
+      "pattern": [
+        {
+          "type": "attack",
+          "damage": 5
+        },
+        {
+          "type": "attack",
+          "damage": 7
+        }
+      ]
+    },
+    {
+      "id": "shill",
+      "name": "Shill",
+      "hp": 38,
+      "pool": "normal",
+      "pattern": [
+        {
+          "type": "attack",
+          "damage": 6
+        },
+        {
+          "type": "curse",
+          "damage": 0,
+          "addCard": "dud",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "loan_shark",
+      "name": "Loan Shark",
+      "hp": 44,
+      "pool": "normal",
+      "pattern": [
+        {
+          "type": "attack",
+          "damage": 8
+        },
+        {
+          "type": "squeeze",
+          "damage": 3,
+          "bustLimitReduction": 2
+        }
+      ]
+    },
+    {
+      "id": "croupier",
+      "name": "Croupier",
+      "hp": 50,
+      "pool": "normal",
+      "pattern": [
+        {
+          "type": "attack",
+          "damage": 7
+        },
+        {
+          "type": "attack",
+          "damage": 7
+        },
+        {
+          "type": "heavy_attack",
+          "damage": 14
+        }
+      ]
+    },
+    {
+      "id": "the_house",
+      "name": "THE HOUSE",
+      "hp": 180,
+      "pool": "boss",
+      "phases": [
+        {
+          "when": "hp_pct_above_50",
+          "pattern": [
+            {
+              "type": "attack",
+              "damage": 10
+            },
+            {
+              "type": "squeeze",
+              "damage": 3,
+              "bustLimitReduction": 2
+            }
+          ]
+        },
+        {
+          "when": "hp_pct_at_or_below_50",
+          "pattern": [
+            {
+              "type": "attack",
+              "damage": 14
+            },
+            {
+              "type": "curse",
+              "damage": 0,
+              "addCard": "dud",
+              "count": 1
+            },
+            {
+              "type": "curse",
+              "damage": 0,
+              "addCard": "dud",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

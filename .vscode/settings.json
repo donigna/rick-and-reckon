@@ -1,0 +1,20 @@
+{
+    "code-runner.clearPreviousOutput": true,
+    "code-runner.enableAppInsights": false,
+    "code-runner.customCommand": "",
+    "code-runner.defaultLanguage": "lua",
+    "code-runner.executorMapByGlob": {
+        "*.lua": "$workspaceRoot/scripts/run.bat"
+    },
+    "code-runner.showRunCommandInExplorerContextMenu": false,
+    "code-runner.showRunCommandInEditorContextMenu": false,
+    "code-runner.saveFileBeforeRun": true,
+    "code-runner.saveAllFilesBeforeRun": true,
+    "editor.formatOnSave": true,
+    "editor.formatOnPaste": true,
+    "Lua.runtime.version": "LuaJIT",
+    "Lua.workspace.checkThirdParty": false,
+    "Lua.workspace.library": [
+        "${3rd}/love2d/library"
+    ]
+}
