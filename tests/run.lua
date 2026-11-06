@@ -142,6 +142,99 @@ for _, case in ipairs(scoringJson.cases) do
   end
 end
 
+print("=== Running T04 Tests: Battle Flow & Bust Chance ===")
+local Battle = require("core.battle")
+
+-- 1. Bust Chance Cases
+for _, case in ipairs(scoringJson.bustChanceCases or {}) do
+  local battle = Battle.new()
+  battle.bustLimit = case.bustLimit
+  -- Setup table with cards matching tableValue
+  -- If tableValue is 15, we can use n10 + n5
+  battle.table = { Deck.createInstance("n10"), Deck.createInstance("n5") }
+  assert_eq(case.name .. " table value", battle:getTotalValue(), case.tableValue)
+
+  battle.deck.drawPile = {}
+  for _, cid in ipairs(case.drawPile) do
+    table.insert(battle.deck.drawPile, Deck.createInstance(cid))
+  end
+
+  local bc = battle:getBustChance()
+  assert_true(case.name .. " bust chance", math.abs(bc - case.expectBustChance) < 1e-6)
+end
+
+-- 2. Battle Flow Cases
+for _, case in ipairs(scoringJson.battleFlowCases or {}) do
+  local battle = Battle.new({ relics = case.relics or {} })
+  battle.deck.drawPile = {}
+  local lastScore = nil
+
+  for _, step in ipairs(case.script) do
+    if step:sub(1, 5) == "draw " then
+      local cid = step:sub(6)
+      battle:hit(Deck.createInstance(cid))
+    elseif step == "stand" then
+      lastScore = battle:stand()
+    end
+  end
+
+  local exp = case.expect
+  if exp.tableAtStand then
+    local ids = {}
+    for _, c in ipairs(battle.table) do
+      table.insert(ids, c.def.id)
+    end
+    assert_eq(case.name .. " table size", #ids, #exp.tableAtStand)
+    for i, wantId in ipairs(exp.tableAtStand) do
+      assert_eq(case.name .. " table card " .. i, ids[i], wantId)
+    end
+  end
+
+  if exp.tableAfter then
+    local ids = {}
+    for _, c in ipairs(battle.table) do
+      table.insert(ids, c.def.id)
+    end
+    assert_eq(case.name .. " tableAfter size", #ids, #exp.tableAfter)
+    for i, wantId in ipairs(exp.tableAfter) do
+      assert_eq(case.name .. " tableAfter card " .. i, ids[i], wantId)
+    end
+  end
+
+  if exp.totalValue ~= nil then
+    assert_eq(case.name .. " totalValue", battle:getTotalValue(), exp.totalValue)
+  end
+
+  if exp.damage ~= nil then
+    local dmg = lastScore and lastScore.damage or 0
+    assert_eq(case.name .. " damage", dmg, exp.damage)
+  end
+
+  if exp.block ~= nil then
+    local blk = lastScore and lastScore.block or 0
+    assert_eq(case.name .. " block", blk, exp.block)
+  end
+
+  if exp.busted ~= nil then
+    assert_eq(case.name .. " busted", battle.busted, exp.busted)
+  end
+
+  if exp.turnEnds ~= nil then
+    assert_eq(case.name .. " turnEnds", battle.turnEnds, exp.turnEnds)
+  end
+
+  if exp.discardContains ~= nil then
+    local found = false
+    for _, c in ipairs(battle.deck.discardPile) do
+      if c.def.id == exp.discardContains then
+        found = true
+        break
+      end
+    end
+    assert_true(case.name .. " discardContains " .. exp.discardContains, found)
+  end
+end
+
 print(string.format("Tests finished: %d passed, %d failed", passed, failed))
 if failed > 0 then
   os.exit(1)
