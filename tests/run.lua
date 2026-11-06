@@ -304,6 +304,106 @@ bVamp.table = { Deck.createInstance("n10"), Deck.createInstance("ace") } -- 10 +
 bVamp:stand()
 assert_eq("Vampiric Chip heals 5 HP on Perfect", bVamp.player.hp, 55)
 
+print("=== Running T06 Tests: Special Cards ===")
+
+-- 1. Feather Exhaust
+local deckFeather = Deck.new({"feather", "n5", "n10"}, RNG.new(1))
+local bFeather = Battle.new({ deck = deckFeather, rng = RNG.new(1) })
+bFeather.deck.drawPile = {}
+bFeather:hit(deckFeather.allCards[1]) -- feather
+bFeather:hit(deckFeather.allCards[2]) -- n5
+bFeather:stand()
+bFeather:cleanUp()
+assert_eq("Feather in exhaust pile", #bFeather.deck.exhaustPile, 1)
+assert_eq("Exhaust card is feather", bFeather.deck.exhaustPile[1].def.id, "feather")
+assert_eq("n5 in discard pile", #bFeather.deck.discardPile, 1)
+
+-- Next battle: feather returns to draw pile
+bFeather.deck:resetForBattle()
+assert_eq("Next battle draw pile size", #bFeather.deck.drawPile, 3)
+assert_eq("Exhaust pile cleared", #bFeather.deck.exhaustPile, 0)
+
+-- 2. Golden Ticket Coins
+local bTicket = Battle.new({ playerCoins = 0 })
+bTicket.deck.drawPile = {}
+bTicket:hit(Deck.createInstance("golden_ticket"))
+bTicket:hit(Deck.createInstance("n10"))
+bTicket:stand()
+assert_eq("Golden Ticket awarded 12 coins on stand", bTicket.player.coins, 12)
+
+-- Golden Ticket on Bust awards 0 coins
+local bTicketBust = Battle.new({ playerCoins = 0 })
+bTicketBust.deck.drawPile = {}
+bTicketBust:hit(Deck.createInstance("golden_ticket"))
+bTicketBust:hit(Deck.createInstance("n10"))
+bTicketBust:hit(Deck.createInstance("n10")) -- 5 + 10 + 10 = 25 (Bust!)
+assert_eq("Golden ticket on bust awarded 0 coins", bTicketBust.player.coins, 0)
+
+-- 3. Glass Card shatter on Stand and on Bust
+-- Mock RNG that returns 0.1 (< 0.25 -> shatter)
+local mockShatterRNG = { random = function() return 0.1 end }
+local deckGlass1 = Deck.new({"glass", "n10"})
+local bGlassStand = Battle.new({ deck = deckGlass1, rng = mockShatterRNG })
+bGlassStand.deck.drawPile = {}
+local glassInst1 = deckGlass1.allCards[1]
+bGlassStand:hit(glassInst1)
+bGlassStand:stand()
+bGlassStand:cleanUp()
+assert_eq("Shattered glass removed from deck on Stand", #deckGlass1.allCards, 1)
+
+-- Shatter on Bust
+local deckGlass2 = Deck.new({"glass", "n10", "n10"})
+local bGlassBust = Battle.new({ deck = deckGlass2, rng = mockShatterRNG })
+bGlassBust.deck.drawPile = {}
+local glassInst2 = deckGlass2.allCards[1]
+bGlassBust:hit(glassInst2)
+bGlassBust:hit(deckGlass2.allCards[2])
+bGlassBust:hit(deckGlass2.allCards[3]) -- 4 + 10 + 10 = 24 (Bust!)
+assert_true("Bust registered", bGlassBust.busted)
+bGlassBust:cleanUp()
+assert_eq("Shattered glass removed from deck on Bust", #deckGlass2.allCards, 2)
+
+-- Mock RNG that returns 0.9 (> 0.25 -> survive)
+local mockSurviveRNG = { random = function() return 0.9 end }
+local deckGlass3 = Deck.new({"glass", "n10"})
+local bGlassSurvive = Battle.new({ deck = deckGlass3, rng = mockSurviveRNG })
+bGlassSurvive.deck.drawPile = {}
+bGlassSurvive:hit(deckGlass3.allCards[1])
+bGlassSurvive:stand()
+bGlassSurvive:cleanUp()
+assert_eq("Surviving glass card stays in deck", #deckGlass3.allCards, 2)
+assert_eq("Surviving glass card in discard pile", #deckGlass3.discardPile, 1)
+
+-- 4. Eraser
+local bEraser = Battle.new()
+bEraser.deck.drawPile = {}
+bEraser:hit(Deck.createInstance("n5"))
+bEraser:hit(Deck.createInstance("eraser"))
+assert_eq("Eraser removed n5 from table", #bEraser.table, 1)
+assert_eq("Table contains eraser only", bEraser.table[1].def.id, "eraser")
+assert_eq("Discard contains n5", bEraser.deck.discardPile[1].def.id, "n5")
+
+-- Eraser drawn as first card does not error and leaves eraser
+local bEraserFirst = Battle.new()
+bEraserFirst.deck.drawPile = {}
+bEraserFirst:hit(Deck.createInstance("eraser"))
+assert_eq("Eraser as first card stays on table", #bEraserFirst.table, 1)
+assert_eq("Discard empty", #bEraserFirst.deck.discardPile, 0)
+
+-- 5. Dud (Curse) cannot form pair
+local bDud = Battle.new({ relics = { "pair_power" } })
+bDud.table = { Deck.createInstance("dud"), Deck.createInstance("dud") }
+local scDud = Scoring.compute(bDud.table, bDud.relics)
+assert_eq("Dud cards do not form pair", scDud.chips, 0)
+
+-- 6. Card Upgrade
+local deckUp = Deck.new({"n5"})
+local cardToUp = deckUp.allCards[1]
+assert_true("Can upgrade once", deckUp:canUpgrade(cardToUp))
+assert_true("Upgrade succeeds", deckUp:upgradeCard(cardToUp))
+assert_eq("Chip bonus is 6", cardToUp.chipBonus, 6)
+assert_true("Cannot upgrade twice", not deckUp:canUpgrade(cardToUp))
+
 print(string.format("Tests finished: %d passed, %d failed", passed, failed))
 if failed > 0 then
   os.exit(1)

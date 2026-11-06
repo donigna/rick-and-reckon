@@ -136,4 +136,21 @@ function Deck:removeCard(uid)
   return nil
 end
 
+function Deck:canUpgrade(card)
+  local data = DataLoader.get()
+  local maxUpgrades = data.config.upgrade.maxPerCard or 1
+  return (card.upgradeCount or 0) < maxUpgrades
+end
+
+function Deck:upgradeCard(card)
+  if not self:canUpgrade(card) then
+    return false
+  end
+  local data = DataLoader.get()
+  local bonus = data.config.upgrade.chipBonus or 6
+  card.chipBonus = (card.chipBonus or 0) + bonus
+  card.upgradeCount = (card.upgradeCount or 0) + 1
+  return true
+end
+
 return Deck
