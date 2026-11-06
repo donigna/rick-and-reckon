@@ -2,6 +2,7 @@ local DataLoader = require("core.data_loader")
 local Deck = require("core.deck")
 local Scoring = require("core.scoring")
 local Events = require("core.events")
+local RelicManager = require("core.relic_manager")
 
 local Battle = {}
 Battle.__index = Battle
@@ -37,19 +38,12 @@ function Battle.new(params)
     patternIndex = 1
   }
 
-  -- Relics & Relic State
-  self.relics = params.relics or {}
-  self.relicSet = {}
-  for _, r in ipairs(self.relics) do
-    if type(r) == "string" then
-      self.relicSet[r] = true
-    elseif type(r) == "table" and r.id then
-      self.relicSet[r.id] = true
-    end
-  end
+  -- Relic Manager
+  self.relicManager = params.relicManager or RelicManager.new(params.relics or {})
+  self.relics = self.relicManager:getRelicIds()
+  self.relicSet = self.relicManager.relicSet
 
   self.relicState = {
-    safety_helmet_used = false,
     loaded_dice_used_turn = false
   }
 
@@ -64,19 +58,12 @@ function Battle.new(params)
   self.table = {}
   self.tableMax = cfg.tableMax or 10
   self.bustLimitBase = cfg.bustLimit or 21
-  if self.relicSet["extended_limit"] then
-    self.bustLimitBase = 23
-  end
 
   self.bustLimit = self.bustLimitBase
   self.squeezeDebuff = 0
 
   -- Peek charges
-  local peekBonus = 0
-  if self.relicSet["loaded_dice"] then
-    peekBonus = 2
-  end
-  self.peekCharges = (cfg.peekCharges or 2) + peekBonus
+  self.peekCharges = cfg.peekCharges or 2
   self.peekedCard = nil
   self.peeked = false
 
@@ -86,6 +73,7 @@ function Battle.new(params)
   self.state = "player_turn"
 
   self:setupEventHandlers()
+  self.relicManager:attach(self)
   self.events:emit("onBattleStart", self)
 
   return self
@@ -96,28 +84,10 @@ function Battle:setupEventHandlers()
   self.events:on("onDraw", function(card, battle)
     if card.def.id == "eraser" then
       local n = #battle.table
-      -- Eraser is at index n, card before is at index n - 1
       if n >= 2 then
         local removed = table.remove(battle.table, n - 1)
         battle.deck:discard(removed)
       end
-    end
-  end, 10)
-
-  -- Safety Helmet relic effect (R-061)
-  self.events:on("onBust", function(ctx)
-    if self.relicSet["safety_helmet"] and not self.relicState.safety_helmet_used then
-      self.relicState.safety_helmet_used = true
-      ctx.canceled = true
-
-      -- Remove bust card from table and put to discard
-      for i = #self.table, 1, -1 do
-        if self.table[i] == ctx.card then
-          table.remove(self.table, i)
-          break
-        end
-      end
-      self.deck:discard(ctx.card)
     end
   end, 10)
 end
@@ -252,11 +222,6 @@ function Battle:stand()
     if c.def.id == "golden_ticket" then
       self.player.coins = self.player.coins + 12
     end
-  end
-
-  -- Vampiric Chip (R-009 / relic): recover 5 HP on Perfect
-  if score.perfect and self.relicSet["vampiric_chip"] then
-    self.player.hp = math.min(self.player.maxHp, self.player.hp + 5)
   end
 
   self.events:emit("onStand", score, self)

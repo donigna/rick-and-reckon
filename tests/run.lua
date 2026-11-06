@@ -235,6 +235,75 @@ for _, case in ipairs(scoringJson.battleFlowCases or {}) do
   end
 end
 
+print("=== Running T05 Tests: Relic Manager & 6 MVP Relics ===")
+local RelicManager = require("core.relic_manager")
+
+-- 1. MVP pool check (R-060: mvp:false must not appear in MVP pool)
+local mvpPool = RelicManager.getMvpPool()
+assert_eq("MVP pool size", #mvpPool, 6)
+local mvpSet = {}
+for _, id in ipairs(mvpPool) do mvpSet[id] = true end
+assert_true("lucky_seven in MVP", mvpSet["lucky_seven"])
+assert_true("pair_power in MVP", mvpSet["pair_power"])
+assert_true("underdog_badge in MVP", mvpSet["underdog_badge"])
+assert_true("safety_helmet in MVP", mvpSet["safety_helmet"])
+assert_true("loaded_dice in MVP", mvpSet["loaded_dice"])
+assert_true("vampiric_chip in MVP", mvpSet["vampiric_chip"])
+assert_true("extended_limit NOT in MVP", not mvpSet["extended_limit"])
+assert_true("vip_pass NOT in MVP", not mvpSet["vip_pass"])
+
+-- 2. Test Lucky Seven
+local bLucky = Battle.new({ relics = { "lucky_seven" } })
+bLucky.table = { Deck.createInstance("n7") }
+local scLucky = Scoring.compute(bLucky.table, bLucky.relics)
+assert_eq("Lucky Seven adds +1 addMult", scLucky.addMult, 2)
+
+-- 3. Test Pair Power
+local bPair = Battle.new({ relics = { "pair_power" } })
+bPair.table = { Deck.createInstance("n5"), Deck.createInstance("n5") }
+local scPair = Scoring.compute(bPair.table, bPair.relics)
+assert_eq("Pair Power adds 15 chips", scPair.chips, 25) -- 5 + 5 + 15 = 25
+
+-- 4. Test Underdog Badge
+local bUnderdog = Battle.new({ relics = { "underdog_badge" } })
+bUnderdog.table = { Deck.createInstance("n10"), Deck.createInstance("n5") }
+local scUnderdog = Scoring.compute(bUnderdog.table, bUnderdog.relics)
+assert_eq("Underdog Badge mulMult 2.5", scUnderdog.mulMult, 2.5)
+
+-- 5. Test Safety Helmet
+local bHelmet = Battle.new({ relics = { "safety_helmet" } })
+bHelmet:hit(Deck.createInstance("n10"))
+bHelmet:hit(Deck.createInstance("n10"))
+local cardBust, statusBust = bHelmet:hit(Deck.createInstance("n5"))
+assert_eq("Safety Helmet cancels bust status", statusBust, "bust_canceled")
+assert_eq("Safety Helmet table size", #bHelmet.table, 2)
+assert_eq("Safety Helmet turn not ended", bHelmet.turnEnds, false)
+
+-- Second bust in same battle must NOT be canceled
+local cardBust2, statusBust2 = bHelmet:hit(Deck.createInstance("n5"))
+assert_eq("Second bust in battle NOT canceled", statusBust2, "busted")
+assert_eq("Bust ends turn", bHelmet.turnEnds, true)
+
+-- 6. Test Loaded Dice
+local bDice = Battle.new({ relics = { "loaded_dice" } })
+assert_eq("Loaded Dice adds +2 peek charges", bDice.peekCharges, 4)
+bDice.deck.drawPile = { Deck.createInstance("n10"), Deck.createInstance("n2") }
+local peeked = bDice:peek()
+assert_eq("Peeked top card", peeked.def.id, "n10")
+local okSend = bDice:sendPeekToBottom()
+assert_true("sendPeekToBottom success", okSend)
+assert_eq("New top card is n2", bDice.deck.drawPile[1].def.id, "n2")
+assert_eq("Bottom card is n10", bDice.deck.drawPile[2].def.id, "n10")
+-- Second send in same turn should fail
+local okSend2 = bDice:sendPeekToBottom()
+assert_true("Cannot send twice in same turn", not okSend2)
+
+-- 7. Test Vampiric Chip
+local bVamp = Battle.new({ relics = { "vampiric_chip" }, playerHp = 50, playerMaxHp = 70 })
+bVamp.table = { Deck.createInstance("n10"), Deck.createInstance("ace") } -- 10 + 11 = 21 (Perfect)
+bVamp:stand()
+assert_eq("Vampiric Chip heals 5 HP on Perfect", bVamp.player.hp, 55)
+
 print(string.format("Tests finished: %d passed, %d failed", passed, failed))
 if failed > 0 then
   os.exit(1)
