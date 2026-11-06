@@ -113,6 +113,35 @@ assert_eq("Reshuffled draw count", #reshuffledDrawn, 6)
 assert_eq("Discard pile empty after reshuffle", #deck.discardPile, 0)
 assert_eq("Table cards still untouched", #tableCards, 6)
 
+print("=== Running T03 Tests: Scoring ===")
+local Scoring = require("core.scoring")
+
+local function readFile(path)
+  local f = io.open(path, "rb")
+  if not f then error("Could not open " .. path) end
+  local content = f:read("*a")
+  f:close()
+  return content
+end
+
+local scoringJson = json.decode(readFile("tests/scoring_cases.json"))
+
+for _, case in ipairs(scoringJson.cases) do
+  local ctx = {}
+  if case.bustLimit then
+    ctx.bustLimit = case.bustLimit
+  end
+  local result = Scoring.compute(case.table, case.relics or {}, ctx)
+  for k, expectedVal in pairs(case.expect) do
+    local actualVal = result[k]
+    if type(expectedVal) == "number" and type(actualVal) == "number" then
+      assert_true(string.format("%s: %s", case.name, k), math.abs(actualVal - expectedVal) < 1e-6)
+    else
+      assert_eq(string.format("%s: %s", case.name, k), actualVal, expectedVal)
+    end
+  end
+end
+
 print(string.format("Tests finished: %d passed, %d failed", passed, failed))
 if failed > 0 then
   os.exit(1)
