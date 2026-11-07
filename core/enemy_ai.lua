@@ -23,6 +23,23 @@ function EnemyAI.new(enemyDefOrId)
   self.currentPhaseIndex = 1
   self.patternIndex = 1
 
+  -- Store own copy of pattern (for scaling)
+  if def.phases then
+    self.phasePatterns = {}
+    for _, phase in ipairs(def.phases) do
+      local patternCopy = {}
+      for _, intent in ipairs(phase.pattern) do
+        table.insert(patternCopy, { type = intent.type, damage = intent.damage, bustLimitReduction = intent.bustLimitReduction, count = intent.count, addCard = intent.addCard })
+      end
+      table.insert(self.phasePatterns, patternCopy)
+    end
+  else
+    self.pattern = {}
+    for _, intent in ipairs(def.pattern) do
+      table.insert(self.pattern, { type = intent.type, damage = intent.damage, bustLimitReduction = intent.bustLimitReduction, count = intent.count, addCard = intent.addCard })
+    end
+  end
+
   self:init()
   return self
 end
@@ -52,9 +69,9 @@ function EnemyAI:evaluatePattern()
       self.patternIndex = 1
     end
 
-    return self.def.phases[self.currentPhaseIndex].pattern
+    return self.phasePatterns[self.currentPhaseIndex]
   else
-    return self.def.pattern
+    return self.pattern
   end
 end
 
@@ -94,6 +111,30 @@ function EnemyAI:executeIntent(battle)
       battle.deck:addTemporaryToDraw(dud, true)
     end
   end
+end
+
+-- Apply enemy scale (R-074) to this enemy's patterns
+function EnemyAI:applyScale(hpScale, dmgScale)
+  self.maxHp = math.floor(self.maxHp * hpScale)
+  self.hp = self.maxHp
+  local function scaleIntent(intent)
+    if intent.damage then
+      intent.damage = math.floor(intent.damage * dmgScale)
+    end
+  end
+  if self.def.phases then
+    for _, pattern in ipairs(self.phasePatterns) do
+      for _, intent in ipairs(pattern) do
+        scaleIntent(intent)
+      end
+    end
+  else
+    for _, intent in ipairs(self.pattern) do
+      scaleIntent(intent)
+    end
+  end
+  -- Re-evaluate current intent after scaling
+  self:init()
 end
 
 return EnemyAI

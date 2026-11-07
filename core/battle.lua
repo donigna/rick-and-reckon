@@ -39,29 +39,10 @@ function Battle.new(params)
     patternIndex = 1
   }
 
-  -- R-074: Enemy Scale - apply at battle start
+  -- R-074: Enemy Scale - apply at battle start via EnemyAI:applyScale
   if enemyScale and (enemyScale.hp ~= 1 or enemyScale.damage ~= 1) then
-    self.enemy.maxHp = math.floor(self.enemy.maxHp * (enemyScale.hp or 1))
-    self.enemy.hp = self.enemy.maxHp
-    local function scaleIntent(intent)
-      if intent.damage then
-        intent.damage = math.floor(intent.damage * (enemyScale.damage or 1))
-      end
-    end
-    if self.enemy.intentPattern then
-      for _, intent in ipairs(self.enemy.intentPattern) do
-        scaleIntent(intent)
-      end
-    end
-    if self.enemy.def and self.enemy.def.phases then
-      for _, phase in ipairs(self.enemy.def.phases) do
-        for _, intent in ipairs(phase.pattern or {}) do
-          scaleIntent(intent)
-        end
-      end
-    end
-    if self.enemy.intent then
-      scaleIntent(self.enemy.intent)
+    if self.enemy.applyScale then
+      self.enemy:applyScale(enemyScale.hp or 1, enemyScale.damage or 1)
     end
   end
 
