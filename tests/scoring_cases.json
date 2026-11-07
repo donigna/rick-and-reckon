@@ -1,43 +1,339 @@
 {
-  "_doc": "Golden test cases for Scoring.compute. 'table' lists card ids in draw order; an entry may be {\"id\":..., \"chipBonus\":N}. Default bustLimit=21. Expected values are produced by tools/reference_scoring.py and must match the Lua implementation exactly.",
+  "_doc": "Golden test cases for Scoring.compute. 'table' lists card ids in draw order; an entry may be {\"id\":..., \"chipBonus\":N}. Default bustLimit=21. Expected values are produced by tools/reference_scoring.py and must match the Lua implementation exactly. v1.2: Closeness Ramp (R-025) applied.",
   "cases": [
-    {"name": "plain_18", "table": ["n10","n8"], "relics": [],
-     "expect": {"totalValue": 18, "chips": 18, "addMult": 1, "mulMult": 1, "perfect": false, "damage": 18, "block": 4}},
-    {"name": "doc_example_19", "table": ["n7","feather","n7","n3"], "relics": ["lucky_seven","pair_power"],
-     "expect": {"totalValue": 19, "chips": 32, "addMult": 3, "mulMult": 1, "perfect": false, "damage": 96, "block": 4}},
-    {"name": "doc_example_perfect", "table": ["n7","feather","n7","n5"], "relics": ["lucky_seven","pair_power"],
-     "expect": {"totalValue": 21, "chips": 34, "addMult": 3, "mulMult": 3, "perfect": true, "damage": 306, "block": 5}},
-    {"name": "underdog_15", "table": ["n10","n5"], "relics": ["underdog_badge"],
-     "expect": {"totalValue": 15, "chips": 15, "addMult": 1, "mulMult": 2.5, "perfect": false, "damage": 37, "block": 3}},
-    {"name": "ace_soft_21", "table": ["ace","n10"], "relics": [],
-     "expect": {"totalValue": 21, "chips": 21, "addMult": 1, "mulMult": 3, "perfect": true, "damage": 63, "block": 5}},
-    {"name": "ace_counts_as_one", "table": ["ace","n10","n5"], "relics": [],
-     "expect": {"totalValue": 16, "chips": 16, "addMult": 1, "mulMult": 1, "perfect": false, "damage": 16, "block": 4}},
-    {"name": "glass_multiplicative", "table": ["glass","n10"], "relics": [],
-     "expect": {"totalValue": 14, "chips": 22, "addMult": 1, "mulMult": 1.5, "perfect": false, "damage": 33, "block": 3}},
-    {"name": "heavy_iron_perfect", "table": ["heavy_iron","n2","n10"], "relics": [],
-     "expect": {"totalValue": 21, "chips": 39, "addMult": 1, "mulMult": 3, "perfect": true, "damage": 117, "block": 5}},
-    {"name": "card_upgrade", "table": [{"id":"n5","chipBonus":6},"n10"], "relics": [],
-     "expect": {"totalValue": 15, "chips": 21, "addMult": 1, "mulMult": 1, "perfect": false, "damage": 21, "block": 3}},
-    {"name": "extended_limit_perfect_x2", "table": ["n10","n9","n2"], "relics": ["extended_limit"], "bustLimit": 23,
-     "expect": {"totalValue": 21, "chips": 21, "addMult": 1, "mulMult": 2, "perfect": true, "damage": 42, "block": 5}},
-    {"name": "extended_limit_22_not_perfect", "table": ["n10","n9","n3"], "relics": ["extended_limit"], "bustLimit": 23,
-     "expect": {"totalValue": 22, "chips": 22, "addMult": 1, "mulMult": 1, "perfect": false, "damage": 22, "block": 5}}
+    {
+      "name": "plain_18",
+      "table": [
+        "n10",
+        "n8"
+      ],
+      "relics": [],
+      "expect": {
+        "totalValue": 18,
+        "chips": 18,
+        "addMult": 1,
+        "mulMult": 1.4,
+        "perfect": false,
+        "damage": 25,
+        "block": 4
+      }
+    },
+    {
+      "name": "doc_example_19",
+      "table": [
+        "n7",
+        "feather",
+        "n7",
+        "n3"
+      ],
+      "relics": [
+        "lucky_seven",
+        "pair_power"
+      ],
+      "expect": {
+        "totalValue": 19,
+        "chips": 32,
+        "addMult": 3,
+        "mulMult": 1.8,
+        "perfect": false,
+        "damage": 172,
+        "block": 4
+      }
+    },
+    {
+      "name": "doc_example_perfect",
+      "table": [
+        "n7",
+        "feather",
+        "n7",
+        "n5"
+      ],
+      "relics": [
+        "lucky_seven",
+        "pair_power"
+      ],
+      "expect": {
+        "totalValue": 21,
+        "chips": 34,
+        "addMult": 3,
+        "mulMult": 3,
+        "perfect": true,
+        "damage": 306,
+        "block": 5
+      }
+    },
+    {
+      "name": "underdog_15",
+      "table": [
+        "n10",
+        "n5"
+      ],
+      "relics": [
+        "underdog_badge"
+      ],
+      "expect": {
+        "totalValue": 15,
+        "chips": 15,
+        "addMult": 1,
+        "mulMult": 2.5,
+        "perfect": false,
+        "damage": 37,
+        "block": 3
+      }
+    },
+    {
+      "name": "ace_soft_21",
+      "table": [
+        "ace",
+        "n10"
+      ],
+      "relics": [],
+      "expect": {
+        "totalValue": 21,
+        "chips": 21,
+        "addMult": 1,
+        "mulMult": 3,
+        "perfect": true,
+        "damage": 63,
+        "block": 5
+      }
+    },
+    {
+      "name": "ace_counts_as_one",
+      "table": [
+        "ace",
+        "n10",
+        "n5"
+      ],
+      "relics": [],
+      "expect": {
+        "totalValue": 16,
+        "chips": 16,
+        "addMult": 1,
+        "mulMult": 1,
+        "perfect": false,
+        "damage": 16,
+        "block": 4
+      }
+    },
+    {
+      "name": "glass_multiplicative",
+      "table": [
+        "glass",
+        "n10"
+      ],
+      "relics": [],
+      "expect": {
+        "totalValue": 14,
+        "chips": 22,
+        "addMult": 1,
+        "mulMult": 1.5,
+        "perfect": false,
+        "damage": 33,
+        "block": 3
+      }
+    },
+    {
+      "name": "heavy_iron_perfect",
+      "table": [
+        "heavy_iron",
+        "n2",
+        "n10"
+      ],
+      "relics": [],
+      "expect": {
+        "totalValue": 21,
+        "chips": 39,
+        "addMult": 1,
+        "mulMult": 3,
+        "perfect": true,
+        "damage": 117,
+        "block": 5
+      }
+    },
+    {
+      "name": "card_upgrade",
+      "table": [
+        {
+          "id": "n5",
+          "chipBonus": 6
+        },
+        "n10"
+      ],
+      "relics": [],
+      "expect": {
+        "totalValue": 15,
+        "chips": 21,
+        "addMult": 1,
+        "mulMult": 1,
+        "perfect": false,
+        "damage": 21,
+        "block": 3
+      }
+    },
+    {
+      "name": "extended_limit_perfect_x2",
+      "table": [
+        "n10",
+        "n9",
+        "n2"
+      ],
+      "relics": [
+        "extended_limit"
+      ],
+      "bustLimit": 23,
+      "expect": {
+        "totalValue": 21,
+        "chips": 21,
+        "addMult": 1,
+        "mulMult": 2,
+        "perfect": true,
+        "damage": 42,
+        "block": 5
+      }
+    },
+    {
+      "name": "extended_limit_22_not_perfect",
+      "table": [
+        "n10",
+        "n9",
+        "n3"
+      ],
+      "relics": [
+        "extended_limit"
+      ],
+      "bustLimit": 23,
+      "expect": {
+        "totalValue": 22,
+        "chips": 22,
+        "addMult": 1,
+        "mulMult": 1,
+        "perfect": false,
+        "damage": 22,
+        "block": 5
+      }
+    },
+    {
+      "name": "ramp_20",
+      "table": [
+        "n10",
+        "n10"
+      ],
+      "relics": [],
+      "expect": {
+        "totalValue": 20,
+        "chips": 20,
+        "addMult": 1,
+        "mulMult": 2.4,
+        "perfect": false,
+        "damage": 48,
+        "block": 5
+      }
+    },
+    {
+      "name": "ramp_not_with_underdog_at_15",
+      "table": [
+        "n9",
+        "n6"
+      ],
+      "relics": [
+        "underdog_badge"
+      ],
+      "expect": {
+        "totalValue": 15,
+        "chips": 15,
+        "addMult": 1,
+        "mulMult": 2.5,
+        "perfect": false,
+        "damage": 37,
+        "block": 3
+      }
+    },
+    {
+      "name": "no_ramp_at_17",
+      "table": [
+        "n9",
+        "n8"
+      ],
+      "relics": [],
+      "expect": {
+        "totalValue": 17,
+        "chips": 17,
+        "addMult": 1,
+        "mulMult": 1,
+        "perfect": false,
+        "damage": 17,
+        "block": 4
+      }
+    }
   ],
   "bustChanceCases": [
-    {"name": "mixed_pile", "tableValue": 15, "bustLimit": 21,
-     "drawPile": ["n2","n6","n7","n10","ace"], "expectBustChance": 0.4}
+    {
+      "name": "mixed_pile",
+      "tableValue": 15,
+      "bustLimit": 21,
+      "drawPile": [
+        "n2",
+        "n6",
+        "n7",
+        "n10",
+        "ace"
+      ],
+      "expectBustChance": 0.4
+    }
   ],
   "battleFlowCases": [
-    {"name": "eraser_removes_previous",
-     "script": ["draw n10", "draw n9", "draw eraser", "stand"],
-     "expect": {"tableAtStand": ["n10","eraser"], "totalValue": 10, "damage": 10, "discardContains": "n9"}},
-    {"name": "bust_gives_no_damage_no_block",
-     "script": ["draw n10", "draw n9", "draw n5"],
-     "expect": {"busted": true, "damage": 0, "block": 0, "turnEnds": true}},
-    {"name": "safety_helmet_cancels_bust",
-     "relics": ["safety_helmet"],
-     "script": ["draw n10", "draw n9", "draw n5"],
-     "expect": {"busted": false, "tableAfter": ["n10","n9"], "discardContains": "n5", "turnEnds": false}}
+    {
+      "name": "eraser_removes_previous",
+      "script": [
+        "draw n10",
+        "draw n9",
+        "draw eraser",
+        "stand"
+      ],
+      "expect": {
+        "tableAtStand": [
+          "n10",
+          "eraser"
+        ],
+        "totalValue": 10,
+        "damage": 10,
+        "discardContains": "n9"
+      }
+    },
+    {
+      "name": "bust_gives_no_damage_no_block",
+      "script": [
+        "draw n10",
+        "draw n9",
+        "draw n5"
+      ],
+      "expect": {
+        "busted": true,
+        "damage": 0,
+        "block": 0,
+        "turnEnds": true
+      }
+    },
+    {
+      "name": "safety_helmet_cancels_bust",
+      "relics": [
+        "safety_helmet"
+      ],
+      "script": [
+        "draw n10",
+        "draw n9",
+        "draw n5"
+      ],
+      "expect": {
+        "busted": false,
+        "tableAfter": [
+          "n10",
+          "n9"
+        ],
+        "discardContains": "n5",
+        "turnEnds": false
+      }
+    }
   ]
 }

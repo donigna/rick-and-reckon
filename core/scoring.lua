@@ -62,6 +62,7 @@ end
 function Scoring.compute(tableCards, relics, ctx)
   local data = DataLoader.get()
   local cfg = data.config.battle
+  local rampCfg = data.config.closenessRamp or {}
   ctx = ctx or {}
   local limit = ctx.bustLimit or cfg.bustLimit
 
@@ -151,13 +152,24 @@ function Scoring.compute(tableCards, relics, ctx)
     perfectMult = 2
   end
 
+  -- R-025, R-026: Closeness Ramp (applied at Stage 4, multiplicative on MulFactor)
+  -- Only for non-Perfect, non-Underdog stands. Ramp, Perfect, and Underdog are mutually exclusive.
+  local underdogActive = relicSet["underdog_badge"] and totalValue <= 15
+
   if perfect then
     mulMult = mulMult * perfectMult
     table.insert(scoreLog, { source = "Perfect", kind = "mulMult", amount = perfectMult })
-  elseif relicSet["underdog_badge"] and totalValue <= 15 then
+  elseif underdogActive then
     -- R-022: Underdog and Perfect MUST NOT be active together
     mulMult = mulMult * 2.5
     table.insert(scoreLog, { source = "Underdog Badge", kind = "mulMult", amount = 2.5 })
+  else
+    -- R-025: Closeness Ramp from config
+    local rampMult = rampCfg[tostring(totalValue)]
+    if rampMult and rampMult ~= 1 then
+      mulMult = mulMult * rampMult
+      table.insert(scoreLog, { source = "Closeness Ramp", kind = "mulMult", amount = rampMult })
+    end
   end
 
   local multTotal = 1 + addMult

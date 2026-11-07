@@ -10,7 +10,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 cards = {c["id"]: c for c in json.loads((ROOT / "data/cards.json").read_text())["cards"]}
-cfg = json.loads((ROOT / "data/config.json").read_text())["battle"]
+full_cfg = json.loads((ROOT / "data/config.json").read_text())
+cfg = full_cfg["battle"]
+RAMP = {int(k): v for k, v in full_cfg["closenessRamp"].items() if not k.startswith("_")}
 
 def load_table(table):
     out = []
@@ -63,6 +65,8 @@ def compute(table_ids, relics, limit=None):
         mul_mult *= perfect_mult
     elif "underdog_badge" in relics and total <= 15:
         mul_mult *= 2.5
+    elif total in RAMP:
+        mul_mult *= RAMP[total]
     mult_total = 1 + add_mult
     damage = math.floor(chips * mult_total * mul_mult + 1e-9)
     return {"totalValue": total, "chips": chips, "addMult": mult_total, "mulMult": mul_mult,

@@ -60,22 +60,38 @@
     "seededPerRun": true
   },
   "simTargets": {
-    "standardBotBustRate": [
-      0.2,
-      0.3
-    ],
-    "turnsPerFight": [
+    "_doc": "Gate M1 v1.2. Replaces v1.1 targets (peak-at-16-19 and cautious-vs-greedy gap were invalid).",
+    "playerTurnsPerFight": [
       3,
       4
     ],
-    "standardBotWinRate": [
+    "standardBotRunWinRate": [
       0.4,
-      0.6
+      0.65
     ],
-    "cautiousVsGreedyWinRateGapMax": 0.15,
-    "relicDamageLift": [
-      0.1,
+    "adaptiveMinusBestFixedBotRunWinRate": 0.08,
+    "noBotAbove": 0.9,
+    "ordering": "adaptive > standard >= cautious or greedy within 12 points; greedy must not be below 15% run win rate",
+    "edptPlateau": "EDPT(T=17) and EDPT(T=19) each >= 90% of EDPT(T=15); EDPT(T=21) <= 70% of max",
+    "relicLift": [
+      0.05,
       0.4
+    ],
+    "relicLiftDoc": "Measured with the bot that can trigger the relic. Utility relics (Helmet, Vampiric, Loaded Dice) are judged by HP lost per fight or win rate, not damage.",
+    "bustRateStandard": [
+      0.2,
+      0.35
     ]
+  },
+  "closenessRamp": {
+    "_doc": "Multiplicative factor by Total Value at Stand (non-Perfect, non-Underdog). Totals not listed = x1.",
+    "18": 1.4,
+    "19": 1.8,
+    "20": 2.4
+  },
+  "enemyScale": {
+    "hp": 1.3,
+    "damage": 1.3,
+    "_doc": "Global difficulty multipliers applied to every enemy at battle start (floor)."
   }
 }

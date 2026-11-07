@@ -30,10 +30,12 @@ Kata kunci: **MUST** = wajib, **SHOULD** = disarankan. Setiap aturan punya ID un
   2. `BonusChips` = tambahan chips dari relic → `ChipsTotal`.
   3. `MultTotal` = `1 + Σ addMult` (kartu dan relic).
   4. `MulFactor` = hasil kali semua `mulMult` (kartu, relic, Perfect).
-  5. `Damage = floor(ChipsTotal × MultTotal × MulFactor)`.
+  5. `Damage = floor(ChipsTotal × MultTotal × MulFactor + 1e-9)` (epsilon wajib agar hasil float konsisten).
 - **R-021** Perfect memberi `MulFactor × battle.perfectMult` (3; menjadi 2 jika Extended Limit aktif). Ini multiplikatif, bukan bonus terpisah.
 - **R-022** Underdog (×2.5 jika Total Value ≤ 15) dan Perfect MUST NOT aktif bersamaan.
 - **R-023** Setiap perhitungan MUST menghasilkan `ScoreLog`: daftar baris `{source, kind, amount}` (mis. `{"Pair Power","chips",15}`) untuk UI dan debugging.
+- **R-025 Closeness Ramp**: pada `stand` yang BUKAN Perfect dan BUKAN Underdog, `MulFactor` dikalikan faktor `config.closenessRamp[TotalValue]` (default: 18→×1.4, 19→×1.8, 20→×2.4; selain itu ×1). Ini multiplikatif di Tahap 4. Ramp tidak berlaku saat bust.
+- **R-026** Ramp, Perfect, dan Underdog saling eksklusif (maksimal satu aktif). Total 22 atau 23 (Extended Limit) = ×1.
 - **R-024** Perfect hanya bisa tercapai jika Bust Limit saat ini ≥ 21 (Squeeze −2 membuat Perfect mustahil di turn itu).
 
 ## D. Ace dan Total Value
@@ -64,6 +66,8 @@ Kata kunci: **MUST** = wajib, **SHOULD** = disarankan. Setiap aturan punya ID un
 - **R-071** `squeeze`: Bust Limit pemain −`bustLimitReduction` hanya di turn pemain berikutnya, plus `damage` ringan.
 - **R-072** `curse`: tambahkan `count` kartu Dud ke Draw Pile (battle ini saja) lalu kocok.
 - **R-073** Boss berganti fase berdasarkan HP (`hp_pct_above_50` / `hp_pct_at_or_below_50`); fase dievaluasi saat memilih Intent berikutnya dan indeks pola di-reset saat fase berubah.
+
+- **R-074 Enemy Scale**: saat battle dimulai, HP musuh = `floor(hp × enemyScale.hp)` dan semua `damage` Intent = `floor(damage × enemyScale.damage)` (nilai dari `config.enemyScale`, default 1.3). Ini tuas kesulitan global.
 
 ## I. Run, Map, Ekonomi
 - **R-080** Run dimulai: pemain memilih 1 dari 3 relic acak (pool MVP). Dek awal dari `config.startingDeck`. Seed run ditampilkan.
