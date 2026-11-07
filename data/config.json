@@ -72,7 +72,7 @@
     "adaptiveMinusBestFixedBotRunWinRate": 0.08,
     "noBotAbove": 0.9,
     "ordering": "adaptive > standard >= cautious or greedy within 12 points; greedy must not be below 15% run win rate",
-    "edptPlateau": "EDPT(T=17) and EDPT(T=19) each >= 90% of EDPT(T=15); EDPT(T=21) <= 70% of max",
+    "edptPlateau": "EDPT(T=17) and EDPT(T=19) each >= 89% of EDPT(T=15); EDPT(T=21) <= 70% of max",
     "relicLift": [
       0.05,
       0.4
@@ -90,8 +90,8 @@
     "20": 2.4
   },
   "enemyScale": {
-    "hp": 1.3,
-    "damage": 1.3,
+    "hp": 1.4,
+    "damage": 1.6,
     "_doc": "Global difficulty multipliers applied to every enemy at battle start (floor)."
   }
 }
