@@ -70,7 +70,9 @@ function CardView:draw()
     love.graphics.printf('Val: ' .. tostring(val), self.x + 4, self.y + 24, CARD_W - 8, 'center')
 
     -- Chips
-    local chips = (def.chips or 0) + self.chipBonus
+    local baseChips = def.chips
+    if baseChips == 'counted_value' then baseChips = 11 end  -- Ace shows 11 as base
+    local chips = (baseChips or 0) + self.chipBonus
     love.graphics.setColor(0.3, 1, 0.4, 1)
     love.graphics.printf('Chips: ' .. chips, self.x + 4, self.y + 42, CARD_W - 8, 'center')
 
