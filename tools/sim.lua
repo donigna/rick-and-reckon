@@ -1,6 +1,6 @@
 -- tools/sim.lua — Headless balancing simulator for Risk & Reckon
 -- Usage:
---   luajit tools/sim.lua [--battles N] [--seed S] [--exp E0|E1|E2|E3|E4|E5|all]
+--   luajit tools/sim.lua [--battles N] [--seed S] [--exp E0|E1|E2|E3|E4|E5|all|S1|S2|S3]
 -- Default: --battles 10000 --seed 1 --exp all
 package.path = package.path .. ";./?.lua;./lib/?.lua"
 
@@ -24,27 +24,36 @@ while i <= #arg do
   elseif arg[i] == "--seed" and arg[i+1] then
     args.seed = tonumber(arg[i+1]); i = i + 2
   elseif arg[i] == "--exp" and arg[i+1] then
-    args.exp = arg[i+1]; i = i + 2
+    args.exp = arg[i+1]:upper(); i = i + 2
   else
     i = i + 1
   end
 end
 
--- ─────────────────────── Experiment configs ─────────────────────────────────
--- Each entry: overrides that layer on top of cfgOrig
--- closenessRamp multipliers: total_value → mulFactor (applied in Scoring)
-local closenessRamp = { [17]=1, [18]=1.25, [19]=1.5, [20]=2 }
-
+-- ─────────────────────── Experiment Configs ─────────────────────────────────
 local experiments = {
-  E0 = { label = "E0 Baseline",             cfg = {} },
-  E1 = { label = "E1 Guard OFF",            cfg = { guardDivisor = 999999 } },
-  E2 = { label = "E2 Enemy x1.5",           cfg = { enemyScale = 1.5 } },
-  E3 = { label = "E3 Closeness Ramp",       cfg = { closenessRamp = true } },
-  E4 = { label = "E4 E2+E3",               cfg = { enemyScale = 1.5, closenessRamp = true } },
-  E5 = { label = "E5 E4 + LuckySeven+0.5", cfg = { enemyScale = 1.5, closenessRamp = true, luckySevenhalf = true } },
+  E0 = { label = "E0 Baseline",         cfg = {} },
+  E1 = { label = "E1 Guard OFF",        cfg = { guardDivisor = 999999 } },
+  E2 = { label = "E2 Enemy x1.5",       cfg = { enemyScale = 1.5 } },
+  E3 = { label = "E3 Closeness Ramp",   cfg = { closenessRamp = "R2" } },
+  E4 = { label = "E4 E2+E3",            cfg = { enemyScale = 1.5, closenessRamp = "R2" } },
+  E5 = { label = "E5 E4 + LS+0.5",      cfg = { enemyScale = 1.5, closenessRamp = "R2", luckySevenhalf = true } },
+  -- S1: threshold sweep (no relic, fixed deck)
+  S1 = { label = "S1 Threshold Sweep",  cfg = { mode = "threshold_sweep" } },
+  -- S2: reward curve variants
+  S2 = { label = "S2 Reward Curves",    cfg = { mode = "reward_curves" } },
+  -- S3: difficulty calibration
+  S3 = { label = "S3 Difficulty Cal",   cfg = { mode = "difficulty_cal" } },
 }
 
 local expOrder = { "E0", "E1", "E2", "E3", "E4", "E5" }
+
+-- Closeness Ramp definitions (from data/config or inline)
+local RAMP_DEFS = {
+  R1 = { label="R1 Ringan",   mult={ [18]=1.2,  [19]=1.4,  [20]=1.8, [21]=3 } },
+  R2 = { label="R2 Sedang",   mult={ [18]=1.25, [19]=1.5,  [20]=2.0, [21]=3 } },
+  R3 = { label="R3 Curam",    mult={ [18]=1.5,  [19]=2.0,  [20]=3.0, [21]=4 } },
+}
 
 local function mergedCfg(expCfg)
   local c = {
@@ -56,8 +65,9 @@ local function mergedCfg(expCfg)
     tableMax      = cfgOrig.battle.tableMax,
     playerMaxHp   = cfgOrig.player.maxHp,
     enemyScale    = expCfg.enemyScale or 1.0,
-    closenessRamp = expCfg.closenessRamp or false,
+    closenessRamp = expCfg.closenessRamp or false,  -- "R1"/"R2"/"R3" or false
     luckySevenhalf = expCfg.luckySevenhalf or false,
+    mode          = expCfg.mode or nil,
   }
   return c
 end
@@ -65,26 +75,29 @@ end
 -- ─────────────────────── Scoring with exp overrides ─────────────────────────
 local function computeScore(tableCards, relics, bustLimit, expC)
   local base = Scoring.compute(tableCards, relics, { bustLimit = bustLimit })
+  local rampApplied = false
+  local lsHalfApplied = false
 
-  -- Closeness Ramp (E3/E4/E5): mulMult bonus based on Total Value at Stand
-  -- R-022: not active together with Underdog; Underdog already applied in base
-  if expC.closenessRamp then
+  -- Closeness Ramp (E3/E4/E5/S2)
+  if expC.closenessRamp and RAMP_DEFS[expC.closenessRamp] then
     local tv = base.totalValue
-    local ramp = closenessRamp[tv]  -- nil for tv<=17 (use 1) or tv==21 (perfect, use base ×3)
-    if ramp and not base.perfect then
+    local rampDef = RAMP_DEFS[expC.closenessRamp]
+    local rampMult = rampDef.mult[tv]
+    if rampMult and not base.perfect then
       -- check underdog: if underdog already applied its mul we skip ramp
       local relicSet = {}
       for _, r in ipairs(relics) do relicSet[type(r)=="string" and r or r.id] = true end
       local underdogActive = relicSet["underdog_badge"] and tv <= 15
       if not underdogActive then
-        local newMulMult = base.mulMult * ramp
+        local newMulMult = base.mulMult * rampMult
         base.damage = math.floor(base.chips * base.addMult * newMulMult + 1e-9)
         base.mulMult = newMulMult
+        rampApplied = true
       end
     end
   end
 
-  -- Lucky Seven +0.5 extra (E5): addMult +0.5 on top of the existing +1
+  -- Lucky Seven +0.5 extra (E5)
   if expC.luckySevenhalf then
     local relicSet = {}
     for _, r in ipairs(relics) do relicSet[type(r)=="string" and r or r.id] = true end
@@ -95,10 +108,10 @@ local function computeScore(tableCards, relics, bustLimit, expC)
         if def and def.id ~= "ace" and def.value == 7 then hasLucky = true; break end
       end
       if hasLucky then
-        -- addMult here is already 1 + sum. We want to add 0.5 more to the sum.
         local newAddMult = base.addMult + 0.5
         base.damage = math.floor(base.chips * newAddMult * base.mulMult + 1e-9)
         base.addMult = newAddMult
+        lsHalfApplied = true
       end
     end
   end
@@ -106,42 +119,7 @@ local function computeScore(tableCards, relics, bustLimit, expC)
   -- Recalc block if guardDivisor overridden
   base.block = math.floor(base.totalValue / expC.guardDivisor)
 
-  return base
-end
-
--- ─────────────────────── Relic trigger tracking helper ─────────────────────
--- Returns whether relic fired this stand
-local function relicFired(relicId, tableCards, relics, totalValue, perfect)
-  local relicSet = {}
-  for _, r in ipairs(relics) do relicSet[type(r)=="string" and r or r.id] = true end
-  if not relicSet[relicId] then return false end
-
-  if relicId == "lucky_seven" then
-    for _, c in ipairs(tableCards) do
-      local def = type(c)=="string" and data.cardsById[c] or (c.def or data.cardsById[c.id])
-      if def and def.id ~= "ace" and def.value == 7 then return true end
-    end
-    return false
-  elseif relicId == "pair_power" then
-    local ranks = {}
-    for _, c in ipairs(tableCards) do
-      local def = type(c)=="string" and data.cardsById[c] or (c.def or data.cardsById[c.id])
-      if def and def.rank then
-        if ranks[def.rank] then return true end
-        ranks[def.rank] = true
-      end
-    end
-    return false
-  elseif relicId == "underdog_badge" then
-    return not perfect and totalValue <= 15
-  elseif relicId == "vampiric_chip" then
-    return perfect
-  elseif relicId == "safety_helmet" then
-    return false -- tracked separately on bust
-  elseif relicId == "loaded_dice" then
-    return false -- passive
-  end
-  return false
+  return base, rampApplied, lsHalfApplied
 end
 
 -- ─────────────────────── Bot policies ───────────────────────────────────────
@@ -165,10 +143,8 @@ local function chooseAction(policy, battle)
     return "stand"
 
   elseif policy == "adaptive" then
-    -- Use peek charge if available and not already peeked
     if battle:canPeek() and not battle.peeked then return "peek" end
 
-    -- Act on peeked card knowledge
     if battle.peeked and battle.peekedCard then
       local d = battle.peekedCard.def
       local v = (d.id == "ace") and 1 or d.value
@@ -186,11 +162,17 @@ local function chooseAction(policy, battle)
     local threshold = 0.38
     local intent = battle.enemy and battle.enemy.intent
     if intent and (intent.damage or 0) >= battle.player.hp then
-      threshold = 0.50  -- desperate: take bigger risk
+      threshold = 0.50
     elseif battle.enemy and battle.enemy.hp <= 20 then
-      threshold = 0.28  -- almost dead enemy: be safe
+      threshold = 0.28
     end
     if bc >= threshold and battle:canStand() then return "stand" end
+    if battle:canHit() then return "hit" end
+    return "stand"
+
+  elseif policy and type(policy) == "number" then
+    -- Threshold bot: stand if total >= T
+    if total >= policy and battle:canStand() then return "stand" end
     if battle:canHit() then return "hit" end
     return "stand"
   end
@@ -209,16 +191,12 @@ local function simulateBattle(botPolicy, relicId, enemyId, rng, initialDeck, ini
     enemy.maxHp = math.ceil(enemy.maxHp * expC.enemyScale)
     enemy.hp    = enemy.maxHp
     for _, intent in ipairs(enemy.def.pattern or {}) do
-      if intent.damage then
-        intent.damage = math.ceil(intent.damage * expC.enemyScale)
-      end
+      if intent.damage then intent.damage = math.ceil(intent.damage * expC.enemyScale) end
     end
     if enemy.def.phases then
       for _, phase in ipairs(enemy.def.phases) do
         for _, intent in ipairs(phase.pattern or {}) do
-          if intent.damage then
-            intent.damage = math.ceil(intent.damage * expC.enemyScale)
-          end
+          if intent.damage then intent.damage = math.ceil(intent.damage * expC.enemyScale) end
         end
       end
     end
@@ -241,9 +219,9 @@ local function simulateBattle(botPolicy, relicId, enemyId, rng, initialDeck, ini
   local bustCount     = 0
   local playerTurns   = 0
   local perfectCount  = 0
-  local triggerCount  = 0
   local hpLost        = 0
-  local startHp       = battle.player.hp
+  local rampTriggers  = 0
+  local lsHalfTriggers = 0
 
   while battle.state ~= "won" and battle.state ~= "lost" and turns < 60 do
     if battle.state == "player_turn" then
@@ -261,31 +239,31 @@ local function simulateBattle(botPolicy, relicId, enemyId, rng, initialDeck, ini
             break
           end
         elseif action == "stand" then
-          -- Use experiment-aware scoring
-          local ctx = { bustLimit = battle.bustLimit }
-          local score = computeScore(battle.table, battle.relics, battle.bustLimit, expC)
-          -- Override block from experiment
-          battle.player.block = score.block
-          -- Damage to enemy (we still use the full battle:stand for state transitions,
-          -- but inject our computed score damage)
-          -- Actually we need to hook into stand. Easiest: call stand() then adjust.
-          -- But stand() calls Scoring.compute internally. For consistency we
-          -- re-derive from our result only for reporting; battle state uses stand() as-is.
           local rawScore = battle:stand()
           if rawScore then
-            -- Use experiment-modified score for metrics
-            if expC.closenessRamp or expC.luckySevenhalf or expC.guardDivisor ~= cfgOrig.battle.guardDivisor then
-              totalDamage = totalDamage + score.damage
-              -- Reapply block from experiment to player (stand() already set it)
-              battle.player.block = score.block
-            else
-              totalDamage = totalDamage + rawScore.damage
+            -- Compute experiment score
+            local score, rampOn, lsOn = computeScore(battle.table, battle.relics, battle.bustLimit, expC)
+            if rampOn then rampTriggers = rampTriggers + 1 end
+            if lsOn then lsHalfTriggers = lsHalfTriggers + 1 end
+
+            -- CRITICAL FIX: Apply experiment damage to enemy HP
+            -- battle:stand() already reduced enemy HP by rawScore.damage
+            -- We need to adjust: add back rawScore.damage, subtract score.damage
+            local dmgDiff = score.damage - rawScore.damage
+            if dmgDiff ~= 0 then
+              battle.enemy.hp = math.max(0, battle.enemy.hp - dmgDiff)
+              if battle.enemy.hp <= 0 then
+                battle.state = "won"
+                battle.events:emit("onBattleEnd", "win", battle)
+              end
             end
-            standCount = standCount + 1
+
+            -- Override block for next enemy turn
+            battle.player.block = score.block
+
+            totalDamage  = totalDamage  + score.damage
+            standCount   = standCount   + 1
             if rawScore.perfect then perfectCount = perfectCount + 1 end
-            if relicId and relicFired(relicId, battle.table, battle.relics, rawScore.totalValue, rawScore.perfect) then
-              triggerCount = triggerCount + 1
-            end
           end
           break
         end
@@ -301,22 +279,22 @@ local function simulateBattle(botPolicy, relicId, enemyId, rng, initialDeck, ini
   end
 
   return {
-    won          = (battle.state == "won"),
-    turns        = turns,
-    damage       = totalDamage,
-    standCount   = standCount,
-    bustCount    = bustCount,
-    playerTurns  = playerTurns,
-    perfectCount = perfectCount,
-    triggerCount = triggerCount,
-    hpLost       = hpLost,
-    endHp        = battle.player.hp,
-    endDeck      = rngDeck.allCards,
+    won            = (battle.state == "won"),
+    turns          = turns,
+    damage         = totalDamage,
+    standCount     = standCount,
+    bustCount      = bustCount,
+    playerTurns    = playerTurns,
+    perfectCount   = perfectCount,
+    hpLost         = hpLost,
+    endHp          = battle.player.hp,
+    endDeck        = rngDeck.allCards,
+    rampTriggers   = rampTriggers,
+    lsHalfTriggers = lsHalfTriggers,
   }
 end
 
 -- ─────────────────────── Map node selection (R-081) ─────────────────────────
--- map.json floor options. Bot always chooses rest/shop over fight when available.
 local function chooseNode(options, botPolicy)
   for _, o in ipairs(options) do
     if o == "rest" or o == "shop" then return o end
@@ -340,6 +318,8 @@ local function simulateRun(botPolicy, relicId, rng, expC)
   local totalStands  = 0
   local totalHpLost  = 0
   local normalFights = 0
+  local totalRampTrig = 0
+  local totalLsTrig  = 0
 
   for floorNum, floor in ipairs(floors) do
     local options = floor.options
@@ -348,7 +328,6 @@ local function simulateRun(botPolicy, relicId, rng, expC)
     if node == "fight" or node == "boss" then
       local enemyId
       if node == "boss" then
-        -- Need a fresh copy of enemy def for scaling per-battle
         enemyId = "the_house"
       else
         local pool = {}
@@ -359,45 +338,43 @@ local function simulateRun(botPolicy, relicId, rng, expC)
         normalFights = normalFights + 1
       end
 
-      -- Reload enemy def to avoid mutation from previous battle
-      DataLoader.reset()
-      DataLoader.load("data")
+      DataLoader.reset(); DataLoader.load("data")
 
       local res = simulateBattle(botPolicy, relicId, enemyId, rng, deck, hp, expC)
-      totalTurns  = totalTurns  + res.turns
-      totalBusts  = totalBusts  + res.bustCount
-      totalPT     = totalPT     + res.playerTurns
-      totalDamage = totalDamage + res.damage
-      totalStands = totalStands + res.standCount
-      totalHpLost = totalHpLost + res.hpLost
-      hp          = res.endHp
-      deck        = res.endDeck
+      totalTurns      = totalTurns      + res.turns
+      totalBusts      = totalBusts      + res.bustCount
+      totalPT         = totalPT         + res.playerTurns
+      totalDamage     = totalDamage     + res.damage
+      totalStands     = totalStands     + res.standCount
+      totalHpLost     = totalHpLost     + res.hpLost
+      totalRampTrig   = totalRampTrig   + (res.rampTriggers or 0)
+      totalLsTrig     = totalLsTrig     + (res.lsHalfTriggers or 0)
+      hp              = res.endHp
+      deck            = res.endDeck
 
       if not res.won then
         return { won = false, floorReached = floorNum,
           turns = totalTurns, bustCount = totalBusts, playerTurns = totalPT,
           totalDamage = totalDamage, standCount = totalStands, hpLost = totalHpLost,
-          normalFights = normalFights }
+          normalFights = normalFights, rampTriggers = totalRampTrig, lsHalfTriggers = totalLsTrig }
       end
 
     elseif node == "rest" then
       local heal = math.floor(maxHp * cfgOrig.rest.healPctMaxHp)
       hp = math.min(maxHp, hp + heal)
     end
-    -- shop: skip (no card purchases in sim)
   end
 
   return { won = true, floorReached = 8,
     turns = totalTurns, bustCount = totalBusts, playerTurns = totalPT,
     totalDamage = totalDamage, standCount = totalStands, hpLost = totalHpLost,
-    normalFights = normalFights }
+    normalFights = normalFights, rampTriggers = totalRampTrig, lsHalfTriggers = totalLsTrig }
 end
 
--- ─────────────────────── Run suite for one experiment ───────────────────────
+-- ─────────────────────── Run suites ─────────────────────────────────────────
 local ALL_BOTS = { "cautious", "standard", "greedy", "adaptive" }
 local SEEDS    = { 1, 2, 3 }
 
--- battle win rate = isolated fights, full HP, random enemy
 local function runBattleSuite(expC, N, seed)
   local pool = {}
   for _, e in ipairs(data.enemies) do
@@ -408,7 +385,7 @@ local function runBattleSuite(expC, N, seed)
   for _, bot in ipairs(ALL_BOTS) do
     local rng = RNG.new(seed)
     local wins=0; local busts=0; local pt=0; local dmg=0; local stands=0
-    local triggers={}; local hp_lost=0
+    local hp_lost=0; local rampTrig=0; local lsTrig=0
     local mvp = RelicManager.getMvpPool()
     for b = 1, N do
       local relicId = mvp[rng:random(1, #mvp)]
@@ -416,17 +393,19 @@ local function runBattleSuite(expC, N, seed)
       local eId = pool[rng:random(1, #pool)]
       local res  = simulateBattle(bot, relicId, eId, rng, nil, expC.playerMaxHp, expC)
       if res.won then wins = wins + 1 end
-      busts   = busts   + res.bustCount
-      pt      = pt      + res.playerTurns
-      dmg     = dmg     + res.damage
-      stands  = stands  + res.standCount
-      hp_lost = hp_lost + res.hpLost
+      busts=busts+res.bustCount; pt=pt+res.playerTurns
+      dmg=dmg+res.damage; stands=stands+res.standCount
+      hp_lost=hp_lost+res.hpLost
+      rampTrig=rampTrig+(res.rampTriggers or 0)
+      lsTrig=lsTrig+(res.lsHalfTriggers or 0)
     end
     results[bot] = {
       battleWinRate = wins / N,
       bustRate      = pt > 0 and (busts / pt) or 0,
       avgDmg        = stands > 0 and (dmg / stands) or 0,
       avgHpLost     = N > 0 and (hp_lost / N) or 0,
+      rampTriggers  = rampTrig,
+      lsTriggers    = lsTrig,
     }
   end
   return results
@@ -438,113 +417,174 @@ local function runRunSuite(expC, N, seed)
   for _, bot in ipairs(ALL_BOTS) do
     local rng = RNG.new(seed)
     local wins=0; local busts=0; local pt=0; local turns=0
-    local hpLost=0; local normalFights=0
+    local hpLost=0; local normalFights=0; local rampTrig=0; local lsTrig=0
     for b = 1, N do
       local relicId = mvp[rng:random(1, #mvp)]
       local res = simulateRun(bot, relicId, rng, expC)
       if res.won then wins = wins + 1 end
-      busts         = busts + res.bustCount
-      pt            = pt + res.playerTurns
-      turns         = turns + res.turns
-      hpLost        = hpLost + res.hpLost
-      normalFights  = normalFights + (res.normalFights or 0)
+      busts=busts+res.bustCount; pt=pt+res.playerTurns
+      turns=turns+res.turns; hpLost=hpLost+res.hpLost
+      normalFights=normalFights+(res.normalFights or 0)
+      rampTrig=rampTrig+(res.rampTriggers or 0)
+      lsTrig=lsTrig+(res.lsHalfTriggers or 0)
     end
     local nf = math.max(1, normalFights)
     results[bot] = {
-      runWinRate    = wins / N,
-      bustRate      = pt > 0 and (busts / pt) or 0,
-      turnsPerFight = nf > 0 and (turns / nf) or 0,
+      runWinRate     = wins / N,
+      bustRate       = pt > 0 and (busts / pt) or 0,
+      turnsPerFight  = nf > 0 and (turns / nf) or 0,
       avgHpLostPerFight = nf > 0 and (hpLost / nf) or 0,
+      rampTriggers   = rampTrig,
+      lsTriggers     = lsTrig,
     }
   end
   return results
 end
 
--- ─────────────────────── Relic detail metrics ───────────────────────────────
-local RELIC_BOTS = { "cautious", "standard", "greedy" }
-
-local function runRelicMetrics(expC, N, seed)
-  local mvp  = RelicManager.getMvpPool()
+-- ─────────────────────── Threshold Sweep (S1) ───────────────────────────────
+local function runThresholdSweep(expC, N, seed)
   local pool = {}
   for _, e in ipairs(data.enemies) do
     if e.pool == "normal" then table.insert(pool, e.id) end
   end
 
-  -- baseline (no relic) per bot
-  local baseline = {}
-  for _, bot in ipairs(RELIC_BOTS) do
-    local rng = RNG.new(seed + 777)
-    local wins=0; local busts=0; local pt=0; local dmg=0; local stands=0; local hp_lost=0
+  print("\n=== S1 Threshold Sweep (T=12..21, no relic, starting deck) ===")
+  print(string.format("%-4s | %-8s | %-8s | %-8s | %-8s | %-8s", "T", "BustRate", "EDPT", "BatWinR", "HPLost/F", "Turns/F"))
+
+  local bestEDPT = -1
+  local bestT = -1
+  local results = {}
+
+  for T = 12, 21 do
+    local rng = RNG.new(seed)
+    local wins=0; local busts=0; local pt=0; local dmg=0; local stands=0; local turns=0; local hpLost=0
     for b = 1, N do
       DataLoader.reset(); DataLoader.load("data")
       local eId = pool[rng:random(1, #pool)]
-      local res = simulateBattle(bot, nil, eId, rng, nil, expC.playerMaxHp, expC)
+      local res = simulateBattle(T, nil, eId, rng, nil, expC.playerMaxHp, expC)
       if res.won then wins = wins + 1 end
       busts=busts+res.bustCount; pt=pt+res.playerTurns
-      dmg=dmg+res.damage; stands=stands+res.standCount; hp_lost=hp_lost+res.hpLost
+      dmg=dmg+res.damage; stands=stands+res.standCount
+      turns=turns+res.turns; hpLost=hpLost+res.hpLost
     end
-    baseline[bot] = {
-      wr  = wins/N,
-      br  = pt>0 and busts/pt or 0,
-      dmg = stands>0 and dmg/stands or 0,
-      hpl = N>0 and hp_lost/N or 0,
-    }
+    local bustRate = pt > 0 and (busts / pt) or 0
+    local batWinR  = wins / N
+    local edpt     = pt > 0 and (dmg / pt) or 0  -- Expected Damage Per Turn (includes 0 on bust)
+    local hpLostF  = N > 0 and (hpLost / N) or 0
+    local turnsF   = N > 0 and (turns / N) or 0
+    results[T] = { bustRate=bustRate, edpt=edpt, batWinR=batWinR, hpLostF=hpLostF, turnsF=turnsF }
+    print(string.format("%-4d | %s | %s | %s | %s | %s", T,
+      string.format("%6.2f%%", bustRate*100),
+      string.format("%8.2f", edpt),
+      string.format("%7.2f%%", batWinR*100),
+      string.format("%8.1f", hpLostF),
+      string.format("%7.2f", turnsF)))
+    if edpt > bestEDPT then bestEDPT = edpt; bestT = T end
   end
 
-  local relicStats = {}
-  for _, rId in ipairs(mvp) do
-    relicStats[rId] = {}
-    for _, bot in ipairs(RELIC_BOTS) do
-      local rng = RNG.new(seed + 777)
-      local wins=0; local busts=0; local pt=0; local dmg=0; local stands=0
-      local triggers=0; local hp_lost=0
+  -- Hill criteria check
+  local peak = bestEDPT
+  local edpt15 = results[15] and results[15].edpt or 0
+  local edpt21 = results[21] and results[21].edpt or 0
+  local ratio15 = peak > 0 and (edpt15 / peak) or 0
+  local ratio21 = peak > 0 and (edpt21 / peak) or 0
+
+  print(string.format("\nPeak EDPT at T*=%d (%.2f)", bestT, bestEDPT))
+  print(string.format("EDPT(15)/Peak = %.1f%%  (≤90%%? %s)", ratio15*100, ratio15 <= 0.9 and "YES" or "NO"))
+  print(string.format("EDPT(21)/Peak = %.1f%%  (≤90%%? %s)", ratio21*100, ratio21 <= 0.9 and "NO"))
+
+  return results
+end
+
+-- ─────────────────────── Reward Curves (S2) ─────────────────────────────────
+local function runRewardCurves(expC, N, seed)
+  local rampNames = { "R1", "R2", "R3" }
+  print("\n=== S2 Reward Curve Variants (bot=standard, no relic) ===")
+
+  for _, rName in ipairs(rampNames) do
+    local expCopy = { closenessRamp = rName, enemyScale = 1.0, guardDivisor = cfgOrig.battle.guardDivisor, playerMaxHp = cfgOrig.player.maxHp }
+    local pool = {}
+    for _, e in ipairs(data.enemies) do if e.pool == "normal" then table.insert(pool, e.id) end end
+
+    local rng = RNG.new(seed)
+    local wins=0; local busts=0; local pt=0; local dmg=0; local stands=0; local hpLost=0; local rampTrig=0
+    for b = 1, N do
+      DataLoader.reset(); DataLoader.load("data")
+      local eId = pool[rng:random(1, #pool)]
+      local res = simulateBattle("standard", nil, eId, rng, nil, expC.playerMaxHp, expCopy)
+      if res.won then wins = wins + 1 end
+      busts=busts+res.bustCount; pt=pt+res.playerTurns
+      dmg=dmg+res.damage; stands=stands+res.standCount
+      hpLost=hpLost+res.hpLost
+      rampTrig=rampTrig+(res.rampTriggers or 0)
+    end
+    local bustRate = pt > 0 and (busts / pt) or 0
+    local batWinR  = wins / N
+    local avgDmg   = stands > 0 and (dmg / stands) or 0
+    local hpLostF  = N > 0 and (hpLost / N) or 0
+    print(string.format("  %-12s: BustRate=%s  BatWinR=%s  DmgStand=%.2f  HPLost/F=%.1f  RampTrig=%d",
+      RAMP_DEFS[rName].label,
+      string.format("%6.2f%%", bustRate*100),
+      string.format("%7.2f%%", batWinR*100),
+      avgDmg, hpLostF, rampTrig))
+  end
+end
+
+-- ─────────────────────── Difficulty Calibration (S3) ────────────────────────
+local function runDifficultyCal(expC, N, seed)
+  print("\n=== S3 Difficulty Calibration (best ramp from S2) ===")
+  local scales = { 1.0, 1.1, 1.2, 1.3 }
+  local bestRamp = "R2" -- will be determined from S2
+  local pool = {}
+  for _, e in ipairs(data.enemies) do if e.pool == "normal" then table.insert(pool, e.id) end end
+
+  for _, s in ipairs(scales) do
+    local expCopy = { closenessRamp = bestRamp, enemyScale = s, guardDivisor = cfgOrig.battle.guardDivisor, playerMaxHp = cfgOrig.player.maxHp }
+    print(string.format("\n  --- Enemy Scale %.1fx ---", s))
+    for _, bot in ipairs(ALL_BOTS) do
+      local rng = RNG.new(seed)
+      local wins=0; local busts=0; local pt=0; local hpLost=0
+      local mvp = RelicManager.getMvpPool()
       for b = 1, N do
+        local relicId = mvp[rng:random(1, #mvp)]
         DataLoader.reset(); DataLoader.load("data")
         local eId = pool[rng:random(1, #pool)]
-        local res = simulateBattle(bot, rId, eId, rng, nil, expC.playerMaxHp, expC)
+        local res = simulateBattle(bot, relicId, eId, rng, nil, expC.playerMaxHp, expCopy)
         if res.won then wins = wins + 1 end
         busts=busts+res.bustCount; pt=pt+res.playerTurns
-        dmg=dmg+res.damage; stands=stands+res.standCount
-        triggers=triggers+res.triggerCount; hp_lost=hp_lost+res.hpLost
+        hpLost=hpLost+res.hpLost
       end
-      relicStats[rId][bot] = {
-        wr       = wins/N,
-        br       = pt>0 and busts/pt or 0,
-        dmg      = stands>0 and dmg/stands or 0,
-        hpl      = N>0 and hp_lost/N or 0,
-        trigRate = stands>0 and triggers/stands or 0,
-        base_dmg = baseline[bot].dmg,
-        lift     = baseline[bot].dmg > 0 and ((stands>0 and dmg/stands or 0) - baseline[bot].dmg) / baseline[bot].dmg or 0,
-      }
+      local bustRate = pt > 0 and (busts / pt) or 0
+      local batWinR  = wins / N
+      local hpLostF  = N > 0 and (hpLost / N) or 0
+      print(string.format("    %-10s: BatWinR=%s  BustRate=%s  HPLost/F=%.1f", bot,
+        string.format("%6.2f%%", batWinR*100), string.format("%6.2f%%", bustRate*100), hpLostF))
+    end
+
+    -- Run win rate
+    for _, bot in ipairs(ALL_BOTS) do
+      local rng = RNG.new(seed)
+      local wins=0; local hpLost=0; local nf=0
+      local mvp = RelicManager.getMvpPool()
+      for b = 1, N do
+        local relicId = mvp[rng:random(1, #mvp)]
+        local res = simulateRun(bot, relicId, rng, expCopy)
+        if res.won then wins = wins + 1 end
+        hpLost=hpLost+res.hpLost; nf=nf+(res.normalFights or 0)
+      end
+      local runWR = wins / N
+      local hpLostF = nf > 0 and (hpLost / nf) or 0
+      print(string.format("    RunWinR %-10s: %.1f%%  HPLost/F=%.1f", bot, runWR*100, hpLostF))
     end
   end
-  return relicStats
 end
 
 -- ─────────────────────── Formatting helpers ─────────────────────────────────
-local function pct(v)  return string.format("%5.1f%%", (v or 0) * 100) end
-local function f2(v)   return string.format("%5.2f",  v or 0) end
-local function f1(v)   return string.format("%5.1f",  v or 0) end
+local function pct(v)  return string.format("%6.2f%%", (v or 0) * 100) end
+local function f2(v)   return string.format("%7.2f",  v or 0) end
+local function f1(v)   return string.format("%6.1f",  v or 0) end
 
-local function printSep(w) print(string.rep("-", w or 90)) end
-
-local function printBotTable(label, rows, bots)
-  bots = bots or ALL_BOTS
-  print("\n" .. label)
-  printSep()
-  print(string.format("%-12s | %-9s | %-9s | %-9s | %-9s", "Bot", "BustRate", "BatWinR", "RunWinR", "TurnsF"))
-  printSep()
-  for _, bot in ipairs(bots) do
-    local r = rows[bot] or {}
-    print(string.format("%-12s | %s | %s | %s | %s",
-      bot,
-      pct(r.bustRate),
-      pct(r.battleWinRate),
-      pct(r.runWinRate),
-      f2(r.turnsPerFight)))
-  end
-  printSep()
-end
+local function printSep(w) print(string.rep("-", w or 100)) end
 
 -- ─────────────────────── Main experiment runner ──────────────────────────────
 local function runExperiment(expKey, expC, N, seeds)
@@ -552,12 +592,11 @@ local function runExperiment(expKey, expC, N, seeds)
     experiments[expKey].label, N, #seeds))
   io.flush()
 
-  -- Accumulate over seeds
   local battleAcc = {}
   local runAcc    = {}
   for _, bot in ipairs(ALL_BOTS) do
-    battleAcc[bot] = { battleWinRate=0, bustRate=0, avgDmg=0, avgHpLost=0 }
-    runAcc[bot]    = { runWinRate=0, bustRate=0, turnsPerFight=0, avgHpLostPerFight=0 }
+    battleAcc[bot] = { battleWinRate=0, bustRate=0, avgDmg=0, avgHpLost=0, rampTriggers=0, lsTriggers=0 }
+    runAcc[bot]    = { runWinRate=0, bustRate=0, turnsPerFight=0, avgHpLostPerFight=0, rampTriggers=0, lsTriggers=0 }
   end
 
   for si, seed in ipairs(seeds) do
@@ -570,10 +609,14 @@ local function runExperiment(expKey, expC, N, seeds)
       battleAcc[bot].bustRate      = battleAcc[bot].bustRate      + (b.bustRate      or 0)
       battleAcc[bot].avgDmg        = battleAcc[bot].avgDmg        + (b.avgDmg        or 0)
       battleAcc[bot].avgHpLost     = battleAcc[bot].avgHpLost     + (b.avgHpLost     or 0)
+      battleAcc[bot].rampTriggers  = battleAcc[bot].rampTriggers  + (b.rampTriggers  or 0)
+      battleAcc[bot].lsTriggers    = battleAcc[bot].lsTriggers    + (b.lsTriggers    or 0)
       runAcc[bot].runWinRate          = runAcc[bot].runWinRate          + (r.runWinRate          or 0)
       runAcc[bot].bustRate            = runAcc[bot].bustRate            + (r.bustRate            or 0)
       runAcc[bot].turnsPerFight       = runAcc[bot].turnsPerFight       + (r.turnsPerFight       or 0)
       runAcc[bot].avgHpLostPerFight   = runAcc[bot].avgHpLostPerFight   + (r.avgHpLostPerFight   or 0)
+      runAcc[bot].rampTriggers        = runAcc[bot].rampTriggers        + (r.rampTriggers        or 0)
+      runAcc[bot].lsTriggers          = runAcc[bot].lsTriggers          + (r.lsTriggers          or 0)
     end
   end
 
@@ -588,53 +631,37 @@ local function runExperiment(expKey, expC, N, seeds)
       runWinRate       = runAcc[bot].runWinRate          / ns,
       turnsPerFight    = runAcc[bot].turnsPerFight       / ns,
       avgHpLostPerFight= runAcc[bot].avgHpLostPerFight   / ns,
+      rampTriggers     = math.floor(battleAcc[bot].rampTriggers / ns),
+      lsTriggers       = math.floor(battleAcc[bot].lsTriggers / ns),
     }
   end
 
-  -- Print
   print(string.format("\n%s  (avg over seeds %s)", experiments[expKey].label, table.concat(seeds, ",")))
-  printSep(100)
-  print(string.format("%-12s | %-9s | %-9s | %-9s | %-9s | %-9s | %-9s",
-    "Bot","BustRate","BatWinR","RunWinR","Turns/F","DmgStand","HpLost/F"))
-  printSep(100)
+  printSep(110)
+  print(string.format("%-12s | %-9s | %-9s | %-9s | %-9s | %-9s | %-9s | %-9s",
+    "Bot","BustRate","BatWinR","RunWinR","Turns/F","DmgStand","HpLost/F","RampTrig"))
+  printSep(110)
   for _, bot in ipairs(ALL_BOTS) do
     local r = merged[bot]
-    print(string.format("%-12s | %s | %s | %s | %s | %s | %s",
+    print(string.format("%-12s | %s | %s | %s | %s | %s | %s | %s",
       bot,
       pct(r.bustRate), pct(r.battleWinRate), pct(r.runWinRate),
-      f2(r.turnsPerFight), f2(r.avgDmg), f1(r.avgHpLostPerFight)))
+      f2(r.turnsPerFight), f2(r.avgDmg), f1(r.avgHpLostPerFight),
+      tostring(r.rampTriggers)))
   end
-  printSep(100)
-
-  -- Relic metrics (only E0 baseline for detailed, to avoid huge output)
-  if expKey == "E0" then
-    print("\n--- Relic Metrics (E0 Baseline, seed avg, bot=cautious/standard/greedy) ---")
-    local rm = runRelicMetrics(expC, math.min(N, 3000), seeds[1])
-    local mvp = RelicManager.getMvpPool()
-    for _, rId in ipairs(mvp) do
-      print(string.format("\n  Relic: %-16s", rId))
-      print(string.format("    %-10s | %-9s | %-9s | %-9s | %-9s | %-9s | %-9s",
-        "Bot","BustRate","BatWinR","DmgStand","HpLost","TrigRate","Lift"))
-      for _, bot in ipairs(RELIC_BOTS) do
-        local s = rm[rId][bot] or {}
-        print(string.format("    %-10s | %s | %s | %s | %s | %s | %s",
-          bot, pct(s.br), pct(s.wr), f2(s.dmg), f1(s.hpl), pct(s.trigRate),
-          string.format("%+5.1f%%", (s.lift or 0)*100)))
-      end
-    end
-  end
+  printSep(110)
 
   return merged
 end
 
 -- ─────────────────────── Summary table builder ──────────────────────────────
 local function printSummaryTable(allResults)
-  print("\n\n╔══════════════════════════════════════════════════════════════════════════════════════════════════╗")
+  print("\n\n╔═══════════════════════════════════════════════════════════════════════════════════════════════════╗")
   print("║                      RINGKASAN EKSPERIMEN — Run Win Rate per Bot (avg seed 1-3)                 ║")
-  print("╠══════════════════════╦═══════════╦═══════════╦═══════════╦═══════════╦══════════════════════════╣")
-  print("║ Eksperimen           ║ cautious  ║ standard  ║  greedy   ║ adaptive  ║ Notes                    ║")
-  print("╠══════════════════════╬═══════════╬═══════════╬═══════════╬═══════════╬══════════════════════════╣")
-  local labels = { E0="E0 Baseline",E1="E1 Guard OFF",E2="E2 Enemy×1.5",E3="E3 Closeness",E4="E4 E2+E3",E5="E5 E4+LS+0.5" }
+  print("╠══════════════════════╦═════════════╦═════════════╦═════════════╦═════════════╦══════════════════════════╣")
+  print("║ Eksperimen           ║ cautious    ║ standard    ║ greedy      ║ adaptive    ║ Notes                    ║")
+  print("╠══════════════════════╬═════════════╬═════════════╬═════════════╬═════════════╬══════════════════════════╣")
+  local labels = { E0="E0 Baseline",E1="E1 Guard OFF",E2="E2 Enemy×1.5",E3="E3 Ramp R2",E4="E4 E2+R2",E5="E5 E4+LS+0.5" }
   for _, ek in ipairs(expOrder) do
     local res = allResults[ek]
     if res then
@@ -652,9 +679,8 @@ local function printSummaryTable(allResults)
         note))
     end
   end
-  print("╚══════════════════════╩═══════════╩═══════════╩═══════════╩═══════════╩══════════════════════════╝")
+  print("╚══════════════════════╩═════════════╩═════════════╩═════════════╩═════════════╩══════════════════════════╝")
 
-  -- Target check header
   print("\nTarget Gate M1 (dari simTargets):")
   print(string.format("  standardBotBustRate    : %.0f–%.0f%%",
     cfgOrig.simTargets.standardBotBustRate[1]*100, cfgOrig.simTargets.standardBotBustRate[2]*100))
@@ -674,10 +700,22 @@ local function main()
   local seeds = SEEDS
 
   local toRun = {}
-  if args.exp == "all" then
+  if args.exp == "ALL" then
     toRun = expOrder
+  elseif args.exp == "S1" then
+    local expC = mergedCfg({})
+    runThresholdSweep(expC, N, seeds[1])
+    return
+  elseif args.exp == "S2" then
+    local expC = mergedCfg({})
+    runRewardCurves(expC, N, seeds[1])
+    return
+  elseif args.exp == "S3" then
+    local expC = mergedCfg({})
+    runDifficultyCal(expC, N, seeds[1])
+    return
   else
-    toRun = { args.exp:upper() }
+    toRun = { args.exp }
   end
 
   local allResults = {}
