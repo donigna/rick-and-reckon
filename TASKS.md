@@ -25,6 +25,7 @@ Format: `ID | Tugas | Acceptance Criteria`. Kerjakan berurutan. Jangan mulai mil
 - **T14** | Rest screen (heal / upgrade) | R-083.
 - **T15** | Boss, Victory, Game Over + ringkasan run (lantai, relic, dek, seed) | R-085.
 - **T16** | UI final: Bust Chance, Score Breakdown dari `ScoreLog`, tooltip, Preview Damage | Semua elemen "UI Wajib" tampil.
+- **T16b** | Settings: preset resolusi window (1280x720, 1600x900, 1920x1080, 2560x1440), toggle fullscreen (desktop/borderless), F11 global, simpan/muat settings.json dengan fallback aman, mouse koordinat push:toGame, letterbox border gelap | Menu settings berfungsi, tersimpan, letterbox konsisten.
 - **GATE M3** | 1 run penuh dari menu sampai Victory/Game Over tanpa crash.
 
 ## Milestone 4 — Polish & Release (Hari 16–21)

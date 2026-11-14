@@ -3,7 +3,7 @@
 Instruksi untuk AI coding agent (Claude Code, Codex, Cursor, dll). Baca file ini penuh sebelum menulis kode.
 
 ## 1. Proyek
-Deckbuilder roguelike push-your-luck (Blackjack 21 + skor `Chips × Mult` + peta bercabang) di **LÖVE 11.x / Lua (LuaJIT)**. MVP: 1 Act, 8 lantai, 1 Boss. Resolusi tetap 1280×720.
+Deckbuilder roguelike push-your-luck (Blackjack 21 + skor `Chips × Mult` + peta bercabang) di **LÖVE 11.x / Lua (LuaJIT)**. MVP: 1 Act, 8 lantai, 1 Boss. Resolusi virtual tetap 1280x720; ukuran window dipilih pemain lewat Settings; tidak ada layout fluid.
 
 ## 2. Sumber kebenaran (urutan prioritas)
 1. `spec/RULES.md` — aturan normatif (MUST/SHOULD, dengan ID `R-xxx`).

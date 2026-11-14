@@ -461,7 +461,7 @@ Setiap state punya `enter()`, `update(dt)`, `draw()`, `keypressed()`, `mousepres
 
 ### 10.1 Visual Style
 - **Theme:** Retro Arcade Card Table / Dark Fantasy Casino.
-- **Resolusi:** 1280×720 fixed via `push.lua`.
+- **Resolusi:** 1280×720 fixed via `push.lua`. Resolusi virtual tetap 1280x720; ukuran window dipilih pemain lewat Settings; tidak ada layout fluid.
 - **Prinsip aset:** mulai dari **placeholder (kotak + teks)**. Sprite dan SFX final baru dipasang setelah mekanik terbukti seru (Milestone 3).
 
 ### 10.2 Layout
