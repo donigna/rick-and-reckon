@@ -480,7 +480,268 @@ assert_eq("Boss phase 2 step 3 intent", boss.intent.type, "curse")
 boss:advanceIntent()
 assert_eq("Boss phase 2 loops to step 1", boss.intent.damage, 14)
 
-print(string.format("Tests finished: %d passed, %d failed", passed, failed))
-if failed > 0 then
-  os.exit(1)
+print("=== Running T08 Tests: Map Generation ===")
+local MapGen = require("core.map_gen")
+
+-- 1. Deterministic generation from same seed
+local map1 = MapGen.generate(12345)
+local map2 = MapGen.generate(12345)
+assert_eq("Same seed produces same node count", #map1.nodes, #map2.nodes)
+for id, node in pairs(map1.nodes) do
+    local n2 = map2.nodeById[id]
+    assert_true("Node " .. id .. " same type", n2 and n2.type == node.type)
+    assert_true("Node " .. id .. " same floor", n2 and n2.floor == node.floor)
+    assert_true("Node " .. id .. " same lane", n2 and n2.lane == node.lane)
 end
+
+-- 2. All nodes reachable from some start
+local reachable = {}
+local function markReachable(nodeId)
+    if reachable[nodeId] then return end
+    reachable[nodeId] = true
+    local node = map1.nodeById[nodeId]
+    for _, connId in ipairs(node.connections) do
+        markReachable(connId)
+    end
+end
+for _, startId in ipairs(map1.startNodes) do
+    markReachable(startId)
+end
+for id, _ in pairs(map1.nodes) do
+    assert_true("Node " .. id .. " is reachable", reachable[id])
+end
+
+-- 3. Floor structure verification
+local floorCounts = {}
+for _, node in pairs(map1.nodes) do
+    floorCounts[node.floor] = (floorCounts[node.floor] or 0) + 1
+end
+assert_true("Floor 1 has 3 fight nodes", floorCounts[1] == 3)
+assert_true("Floor 7 has rest nodes", floorCounts[7] >= 1)
+assert_true("Floor 8 has 1 boss node", floorCounts[8] == 1)
+
+-- 4. Check fixed floor types
+for _, startId in ipairs(map1.startNodes) do
+    local node = map1.nodeById[startId]
+    assert_eq("Start node is fight", node.type, "fight")
+end
+local boss = map1.nodeById[map1.bossNode]
+assert_eq("Boss node type", boss.type, "boss")
+assert_eq("Boss node floor", boss.floor, 8)
+assert_eq("Boss node lane", boss.lane, 3)
+
+-- 5. Floor 7 all rest
+for _, node in pairs(map1.nodes) do
+    if node.floor == 7 then
+        assert_eq("Floor 7 node is rest", node.type, "rest")
+    end
+end
+
+-- 6. Connections only to same/adjacent lane and next floor
+for _, node in pairs(map1.nodes) do
+    for _, connId in ipairs(node.connections) do
+        local target = map1.nodeById[connId]
+        assert_true("Connection to next floor", target.floor == node.floor + 1)
+        assert_true("Connection to same/adjacent lane", math.abs(target.lane - node.lane) <= 1)
+    end
+end
+
+-- 7. No crossing lines (connections from different source nodes must not cross)
+local function checkCrossing(floor)
+    local conns = {}
+    for _, node in pairs(map1.nodes) do
+        if node.floor == floor then
+            for _, connId in ipairs(node.connections) do
+                local target = map1.nodeById[connId]
+                table.insert(conns, {from = node.lane, to = target.lane, fromId = node.id})
+            end
+        end
+    end
+    -- Sort by from lane, then by to lane (so same-source connections are ordered)
+    table.sort(conns, function(a, b)
+        if a.from ~= b.from then return a.from < b.from end
+        return a.to < b.to
+    end)
+    -- Check crossing only between connections from DIFFERENT source nodes
+    for i = 1, #conns - 1 do
+        if conns[i].from ~= conns[i+1].from then
+            assert_true("No crossing at floor " .. floor, conns[i].to <= conns[i+1].to)
+        end
+    end
+end
+for f = 1, 7 do
+    checkCrossing(f)
+end
+
+-- 8. Each path has >= 3 fights (floors 1-6)
+local function countFightsOnPath(nodeId, fightCount)
+    local node = map1.nodeById[nodeId]
+    if node.type == "fight" then fightCount = fightCount + 1 end
+    if node.type == "boss" then return fightCount >= 3 end
+    for _, connId in ipairs(node.connections) do
+        if not countFightsOnPath(connId, fightCount) then return false end
+    end
+    return true
+end
+for _, startId in ipairs(map1.startNodes) do
+    assert_true("Path from " .. startId .. " has >= 3 fights", countFightsOnPath(startId, 0))
+end
+
+-- 9. At least 1 shop and 1 rest reachable
+local hasShop, hasRest = false, false
+for _, node in pairs(map1.nodes) do
+    if node.type == "shop" then hasShop = true end
+    if node.type == "rest" then hasRest = true end
+end
+assert_true("At least 1 shop reachable", hasShop)
+assert_true("At least 1 rest reachable", hasRest)
+
+-- 10. No consecutive elite/shop/rest on any path
+local function checkConsecutive(nodeId, prevType)
+    local node = map1.nodeById[nodeId]
+    if (node.type == "elite" or node.type == "shop" or node.type == "rest") and node.type == prevType then
+        return false
+    end
+    for _, connId in ipairs(node.connections) do
+        if not checkConsecutive(connId, node.type) then return false end
+    end
+    return true
+end
+for _, startId in ipairs(map1.startNodes) do
+    assert_true("No consecutive blocked types from " .. startId, checkConsecutive(startId, nil))
+end
+
+-- 11. Elite nodes have enemyPool = "elite"
+for _, node in pairs(map1.nodes) do
+    if node.type == "elite" then
+        assert_eq("Elite node has elite pool", node.enemyPool, "elite")
+    elseif node.type == "fight" then
+        assert_eq("Fight node has normal pool", node.enemyPool, "normal")
+    elseif node.type == "boss" then
+        assert_eq("Boss node has boss pool", node.enemyPool, "boss")
+    end
+end
+
+-- 12. Test 1000 random seeds all pass constraints
+for seed = 1, 1000 do
+    local m = MapGen.generate(seed)
+    -- Basic structure checks
+    assert_true("Seed " .. seed .. " has start nodes", #m.startNodes == 3)
+    assert_true("Seed " .. seed .. " has boss", m.nodeById[m.bossNode] ~= nil)
+    -- Reachability
+    local r = {}
+    local function mr(nid)
+        if r[nid] then return end
+        r[nid] = true
+        for _, cid in ipairs(m.nodeById[nid].connections) do mr(cid) end
+    end
+    for _, sid in ipairs(m.startNodes) do mr(sid) end
+    for id, _ in pairs(m.nodes) do assert_true("Seed " .. seed .. " node " .. id .. " reachable", r[id]) end
+end
+
+print("=== Running T09 Tests: Elite Battle & Rewards ===")
+local Battle = require("core.battle")
+local Deck = require("core.deck")
+local Scoring = require("core.scoring")
+local EnemyAI = require("core.enemy_ai")
+local RelicManager = require("core.relic_manager")
+
+-- 1. Elite enemies exist in data
+local data = DataLoader.get()
+local eliteCount = 0
+for _, e in ipairs(data.enemies) do
+    if e.pool == "elite" then eliteCount = eliteCount + 1 end
+end
+assert_eq("Two elite enemies in data", eliteCount, 2)
+
+-- 2. High Roller has ~1.5x HP of normal (Croupier 50 -> ~75, High Roller 66 close)
+local hr = data.enemiesById["high_roller"]
+assert_true("High Roller is elite", hr.pool == "elite")
+assert_true("High Roller HP >= 60", hr.hp >= 60)
+
+-- 3. Card Sharp has ~1.5x HP
+local cs = data.enemiesById["card_sharp"]
+assert_true("Card Sharp is elite", cs.pool == "elite")
+assert_true("Card Sharp HP >= 55", cs.hp >= 55)
+
+-- 4. Elite battle works with EnemyAI
+local hrAI = EnemyAI.new("high_roller")
+assert_eq("High Roller intent type", hrAI.intent.type, "heavy_attack")
+
+-- 5. Elite reward: coins 30-45 + 3 relic choices (simulated)
+local config = data.config.mapGen.eliteRewards
+assert_eq("Elite coin range min", config.coins[1], 30)
+assert_eq("Elite coin range max", config.coins[2], 45)
+assert_eq("Elite relic choices", config.relicChoices, 3)
+assert_eq("Elite relic pool", config.relicPool, "mvp")
+assert_true("Elite relic must be unowned", config.relicMustBeUnowned)
+
+-- 6. MVP pool has 6 relics for elite rewards
+local mvpPool = RelicManager.getMvpPool()
+assert_eq("MVP pool size for elite rewards", #mvpPool, 6)
+
+print("=== Running T16b Tests: Settings Logic ===")
+local Settings = require("states.settings")
+
+-- 1. Default settings definition
+assert_eq("Default width is 1280", Settings.DEFAULT.width, 1280)
+assert_eq("Default height is 720", Settings.DEFAULT.height, 720)
+assert_eq("Default fullscreen is false", Settings.DEFAULT.fullscreen, false)
+
+-- 2. Preset filtering against desktop dimensions
+local presets1080 = Settings.filterPresets(1920, 1080)
+assert_eq("1920x1080 desktop yields 3 presets", #presets1080, 3)
+assert_eq("First preset is 1280x720", presets1080[1].label, "1280x720")
+assert_eq("Second preset is 1600x900", presets1080[2].label, "1600x900")
+assert_eq("Third preset is 1920x1080", presets1080[3].label, "1920x1080")
+
+local presets720 = Settings.filterPresets(1280, 720)
+assert_eq("1280x720 desktop yields 1 preset", #presets720, 1)
+assert_eq("Single preset is 1280x720", presets720[1].label, "1280x720")
+
+local presets1440 = Settings.filterPresets(2560, 1440)
+assert_eq("2560x1440 desktop yields all 4 presets", #presets1440, 4)
+
+local presetsSmall = Settings.filterPresets(800, 600)
+assert_eq("Very small desktop yields fallback preset", #presetsSmall, 1)
+assert_eq("Fallback preset is 1280x720", presetsSmall[1].label, "1280x720")
+
+-- 3. Settings parsing and validation
+-- Valid JSON
+local parsedValid = Settings.validateAndParse('{"width":1600,"height":900,"fullscreen":true}', 1920, 1080)
+assert_eq("Valid parse width", parsedValid.width, 1600)
+assert_eq("Valid parse height", parsedValid.height, 900)
+assert_eq("Valid parse fullscreen", parsedValid.fullscreen, true)
+
+-- Corrupted JSON
+local parsedCorrupt = Settings.validateAndParse('this is not json { [', 1920, 1080)
+assert_eq("Corrupt JSON fallback width", parsedCorrupt.width, 1280)
+assert_eq("Corrupt JSON fallback height", parsedCorrupt.height, 720)
+assert_eq("Corrupt JSON fallback fullscreen", parsedCorrupt.fullscreen, false)
+
+-- Empty / nil input
+local parsedNil = Settings.validateAndParse(nil, 1920, 1080)
+assert_eq("Nil input fallback width", parsedNil.width, 1280)
+local parsedEmpty = Settings.validateAndParse("", 1920, 1080)
+assert_eq("Empty input fallback width", parsedEmpty.width, 1280)
+
+-- Exceeding desktop dimensions (e.g. moved monitor to smaller display)
+local parsedOversized = Settings.validateAndParse('{"width":9999,"height":9999,"fullscreen":false}', 1920, 1080)
+assert_eq("Oversized resolution fallback width", parsedOversized.width, 1280)
+assert_eq("Oversized resolution fallback height", parsedOversized.height, 720)
+
+-- Negative or zero resolution
+local parsedInvalidNums = Settings.validateAndParse('{"width":-100,"height":0,"fullscreen":false}', 1920, 1080)
+assert_eq("Invalid numbers fallback width", parsedInvalidNums.width, 1280)
+assert_eq("Invalid numbers fallback height", parsedInvalidNums.height, 720)
+
+-- 4. Serialization and round-trip
+local encoded = Settings.serialize({ width = 1600, height = 900, fullscreen = false })
+local roundTrip = Settings.validateAndParse(encoded, 1920, 1080)
+assert_eq("Round-trip width matches", roundTrip.width, 1600)
+assert_eq("Round-trip height matches", roundTrip.height, 900)
+assert_eq("Round-trip fullscreen matches", roundTrip.fullscreen, false)
+
+print(string.format("Result: %d passed, %d failed", passed, failed))
+if failed > 0 then os.exit(1) end
+
