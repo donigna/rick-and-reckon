@@ -5,6 +5,8 @@ local Scoring = require('core.scoring')
 local Battle = require('core.battle')
 local EnemyAI = require('core.enemy_ai')
 local RelicManager = require('core.relic_manager')
+local TableBG = require('shaders.table_bg')
+local SceneTransition = require('shaders.scene_transition')
 
 local Menu = require('states.menu')
 local RelicPick = require('states.relic_pick')
@@ -69,13 +71,16 @@ function Game:load()
 end
 
 function Game:changeState(name, ...)
-    if self.state and self.states[self.state].exit then
-        self.states[self.state]:exit()
-    end
-    self.state = name
-    if self.states[name].enter then
-        self.states[name]:enter(...)
-    end
+    local args = {...}
+    SceneTransition.switch(function()
+        if self.state and self.states[self.state].exit then
+            self.states[self.state]:exit()
+        end
+        self.state = name
+        if self.states[name].enter then
+            self.states[name]:enter(unpack(args))
+        end
+    end, 0.45)
 end
 
 function Game:toggleFullscreen()
@@ -117,38 +122,46 @@ function Game:startBattle(nodeType)
 end
 
 function Game:update(dt)
+    TableBG.update(dt)
+    SceneTransition.update(dt)
     -- Convert mouse position to virtual coordinates
     local rawX, rawY = love.mouse.getPosition()
     local gx, gy = push:toGame(rawX, rawY)
     self.mouseX = gx or -9999
     self.mouseY = gy or -9999
     
-    if self.states[self.state].update then
-        self.states[self.state]:update(dt)
+    local currentState = self.states[self.state]
+    if currentState and currentState.update then
+        currentState:update(dt)
     end
 end
 
 function Game:draw()
-    if self.states[self.state].draw then
-        self.states[self.state]:draw()
+    local currentState = self.states[self.state]
+    if currentState and currentState.draw then
+        currentState:draw()
     end
+    SceneTransition.draw(1920, 1080)
 end
 
 function Game:mousepressed(x, y, button)
-    if self.states[self.state].mousepressed then
-        self.states[self.state]:mousepressed(x, y, button)
+    local currentState = self.states[self.state]
+    if currentState and currentState.mousepressed then
+        currentState:mousepressed(x, y, button)
     end
 end
 
 function Game:keypressed(key)
-    if self.states[self.state].keypressed then
-        self.states[self.state]:keypressed(key)
+    local currentState = self.states[self.state]
+    if currentState and currentState.keypressed then
+        currentState:keypressed(key)
     end
 end
 
 local game = Game.new()
 
 function love.load()
+    love.graphics.setDefaultFilter("nearest", "nearest")
     local settings = Settings.load()
     game.settings = settings
     if settings.fullscreen then
@@ -182,6 +195,8 @@ function love.load()
         })
     end
     push:setBorderColor(Theme.colors.bg_dark)
+    TableBG.init()
+    SceneTransition.init()
     game:load()
 end
 
