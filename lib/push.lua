@@ -200,7 +200,15 @@ function push:finish(shader)
       if not _table.private then
         local _canvas = _table.canvas
         local _shader = _table.shader
-        self:applyShaders(_canvas, type(_shader) == "table" and _shader or { _shader })
+        local shaderTable = {}
+        if _shader then
+            if type(_shader) == "table" then
+                shaderTable = _shader
+            else
+                shaderTable = { _shader }
+            end
+        end
+        self:applyShaders(_canvas, shaderTable)
       end
     end
     love.graphics.setCanvas()
