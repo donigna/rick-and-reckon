@@ -44,8 +44,26 @@ end
 -- Bungkus teks ke lebar maksimal, kembalikan tabel baris
 function Text.wrap(str, maxW, size)
   local f = Text.getFont(size or Text.F.S)
-  local lines = f:getWrap(str, maxW)
-  return lines
+  local lines, count = f:getWrap(str, maxW)
+  -- LÖVE 11.x returns (table, count), 0.10.x returns (string, count)
+  -- Some versions might swap; defensively handle both
+  if type(lines) == "table" then
+    return lines
+  elseif type(lines) == "string" then
+    -- Old format: single string with newlines
+    local result = {}
+    for line in lines:gmatch("[^\n]+") do
+      table.insert(result, line)
+    end
+    return result
+  else
+    -- Fallback: lines is count (number), count is table - swap
+    if type(count) == "table" then
+      return count
+    end
+    -- Last resort: empty table
+    return { str }
+  end
 end
 
 -- Potong teks dengan "..." jika terlalu lebar
