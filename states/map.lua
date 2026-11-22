@@ -11,6 +11,8 @@ local Tooltip = require('ui.tooltip')
 local Theme = require('ui.theme')
 local TableBG = require('shaders.table_bg')
 local MapLayout = require('ui.map_layout')
+local Layout = require('ui.layout')
+local Text = require('ui.text')
 
 -- ===== MAP UI CONSTANTS (from config) =====
 local function getMapConfig()
@@ -337,15 +339,15 @@ end
 
 function Map:getNodeIcon(node)
     if node.type == "fight" then
-        return "⚔"
+        return "X"
     elseif node.type == "elite" then
-        return "★"
+        return "*"
     elseif node.type == "shop" then
-        return "💰"
+        return "$"
     elseif node.type == "rest" then
-        return "🔥"
+        return "+"
     elseif node.type == "boss" then
-        return "👑"
+        return "#"
     end
     return "?"
 end
@@ -362,31 +364,30 @@ end
 function Map:draw()
     TableBG.draw()
 
-    local push = require('lib.push')
-
     -- ===== DRAW HEADER (fixed, no scroll) =====
-    love.graphics.setScissor(0, 0, C.VIRTUAL_W, C.HEADER_H)
-    Theme.drawPanel(0, 0, C.VIRTUAL_W, C.HEADER_H, 0, 'bg_panel', 'border_dark')
+    local LH = Layout.Map.header
+    love.graphics.setScissor(LH[1], LH[2], LH[3], LH[4])
+    Theme.drawPanel(LH[1], LH[2], LH[3], LH[4], 0, 'bg_panel', 'border_dark')
 
-    Theme.setFont(44, 'bold')
+    Theme.setFont(Text.F.L, 'bold')
     Theme.setColor('text_gold')
-    love.graphics.printf('EXPEDITION', 0, 18, C.VIRTUAL_W, 'center')
+    love.graphics.printf('EXPEDITION', LH[1], LH[2] + 18, LH[3], 'center')
 
-    Theme.setFont(32)
+    Theme.setFont(Text.F.M)
     Theme.setColor('text_light')
-    love.graphics.printf('Floor ' .. self.currentFloor .. ' / 8', 0, 68, C.VIRTUAL_W, 'center')
+    love.graphics.printf('Floor ' .. self.currentFloor .. ' / 8', LH[1], LH[2] + 68, LH[3], 'center')
 
     -- Path history
     local pathStr = 'Path: '
     for i, nodeId in ipairs(self.chosenPath) do
         local node = self.mapData.nodeById[nodeId]
         pathStr = pathStr .. self:getNodeIcon(node) .. ' '
-        if i < #self.chosenPath then pathStr = pathStr .. '→ ' end
+        if i < #self.chosenPath then pathStr = pathStr .. '-> ' end
     end
     if #self.chosenPath == 0 then pathStr = 'Path: (start)' end
-    Theme.setFont(24)
+    Theme.setFont(Text.F.S)
     Theme.setColor('text_muted')
-    love.graphics.printf(pathStr, 40, 104, C.VIRTUAL_W - 80, 'center')
+    love.graphics.printf(pathStr, LH[1] + 40, LH[2] + 104, LH[3] - 80, 'center')
 
     love.graphics.setScissor()
 
@@ -495,41 +496,50 @@ function Map:draw()
     love.graphics.setScissor()
 
     -- ===== DRAW FOOTER (fixed, no scroll) =====
-    local footerY = C.VIRTUAL_H - C.FOOTER_H
-    love.graphics.setScissor(0, footerY, C.VIRTUAL_W, C.FOOTER_H)
+    local LF = Layout.Map.footer
+    local footerY = LF[2]
+    love.graphics.setScissor(LF[1], footerY, LF[3], LF[4])
 
-    Theme.drawPanel(0, footerY, C.VIRTUAL_W, C.FOOTER_H, 0, 'bg_panel', 'border_light')
+    Theme.drawPanel(LF[1], footerY, LF[3], LF[4], 0, 'bg_panel', 'border_light')
 
     -- Run info
-    Theme.setFont(34)
+    Theme.setFont(Text.F.M, 'bold')
     Theme.setColor('text_gold')
-    love.graphics.printf('RUN STATUS', 0, footerY + 12, C.VIRTUAL_W, 'center')
+    love.graphics.printf('RUN STATUS', LF[1], footerY + 12, LF[3], 'center')
 
-    Theme.setFont(28)
+    Theme.setFont(Text.F.S)
     Theme.setColor('text_light')
     local relicName = (self.game.startingRelics[1] and DataLoader.get().relicsById[self.game.startingRelics[1]].name) or
         'None'
     love.graphics.printf('HP: ' .. self.game.player.hp .. '/' .. self.game.player.maxHp ..
         '   |   Gold: ' .. self.game.player.coins ..
-        '   |   Relic: ' .. relicName, 40, footerY + 60, C.VIRTUAL_W - 80, 'center')
+        '   |   Relic: ' .. relicName, LF[1] + 40, footerY + 52, LF[3] - 80, 'center')
+
+    -- Legend
+    local LL = Layout.Map.footerLegend
+    Theme.setFont(Text.F.S)
+    Theme.setColor('text_muted')
+    local legend = 'Nodes: X=Fight  *=Elite  $=Shop  +=Rest  #=Boss   |   Gold=Chosen  Green=Available  Dim=Future'
+    love.graphics.print(legend, LL[1], LL[2])
 
     -- Scroll hint
-    Theme.setFont(24)
+    local LHint = Layout.Map.footerHint
+    Theme.setFont(Text.F.S)
     Theme.setColor('text_muted')
     local scrollPct = C.maxScroll > 0 and math.floor((self.scrollY / C.maxScroll) * 100) or 0
-    local hint = 'Scroll: Wheel / Drag / ↑↓  •  '
+    local hint = 'Scroll: Wheel / Drag / Up Down'
     if C.maxScroll > 0 then
-        hint = hint .. 'Position: ' .. scrollPct .. '%'
+        hint = hint .. '  |  Position: ' .. scrollPct .. '%'
     else
-        hint = hint .. 'Fit to screen'
+        hint = hint .. '  |  Fit to screen'
     end
-    love.graphics.printf(hint, 0, footerY + 100, C.VIRTUAL_W, 'center')
+    love.graphics.printf(hint, LHint[1], LHint[2], LHint[3], 'right')
 
     love.graphics.setScissor()
 
     -- Tooltip on top of everything
     self.tooltip:draw()
-    Theme.setFont(24)
+    Theme.setFont(Text.F.S)
 end
 
 return Map
