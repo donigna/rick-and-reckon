@@ -54,17 +54,33 @@ function RelicManager:getRelicIds()
 end
 
 function RelicManager:attach(battle)
+  local data = DataLoader.get()
+  local relicsById = data.relicsById or {}
   local uses = {}
 
   -- onBattleStart
   battle.events:on("onBattleStart", function(b)
     uses["safety_helmet"] = 0
     if self:has("loaded_dice") then
-      b.peekCharges = b.peekCharges + 2
+      local rDef = relicsById["loaded_dice"]
+      local peekAdd = 2
+      if rDef and rDef.effect and rDef.effect.effects then
+        for _, eff in ipairs(rDef.effect.effects) do
+          if eff.type == "addPeekCharges" then peekAdd = eff.amount or peekAdd end
+        end
+      end
+      b.peekCharges = b.peekCharges + peekAdd
     end
     if self:has("extended_limit") then
-      b.bustLimitBase = 23
-      b.bustLimit = 23
+      local rDef = relicsById["extended_limit"]
+      local newLimit = 23
+      if rDef and rDef.effect and rDef.effect.effects then
+        for _, eff in ipairs(rDef.effect.effects) do
+          if eff.type == "setBustLimit" then newLimit = eff.value or newLimit end
+        end
+      end
+      b.bustLimitBase = newLimit
+      b.bustLimit = newLimit
     end
   end, 20)
 
@@ -75,8 +91,10 @@ function RelicManager:attach(battle)
 
   -- onBust: Safety Helmet
   battle.events:on("onBust", function(ctx)
-    if self:has("safety_helmet") and (uses["safety_helmet"] or 0) < 1 then
-      uses["safety_helmet"] = 1
+    local rDef = relicsById["safety_helmet"]
+    local maxUses = (rDef and rDef.limit and rDef.limit.uses) or 1
+    if self:has("safety_helmet") and (uses["safety_helmet"] or 0) < maxUses then
+      uses["safety_helmet"] = (uses["safety_helmet"] or 0) + 1
       ctx.canceled = true
       for i = #battle.table, 1, -1 do
         if battle.table[i] == ctx.card then
@@ -91,7 +109,9 @@ function RelicManager:attach(battle)
   -- onPerfect: Vampiric Chip
   battle.events:on("onPerfect", function(score, b)
     if self:has("vampiric_chip") then
-      b.player.hp = math.min(b.player.maxHp, b.player.hp + 5)
+      local rDef = relicsById["vampiric_chip"]
+      local healAmt = (rDef and rDef.effect and rDef.effect.amount) or 5
+      b.player.hp = math.min(b.player.maxHp, b.player.hp + healAmt)
     end
   end, 20)
 end

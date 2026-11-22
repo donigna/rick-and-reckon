@@ -3,6 +3,7 @@ local Deck = require("core.deck")
 local Scoring = require("core.scoring")
 local Events = require("core.events")
 local RelicManager = require("core.relic_manager")
+local RNG = require("core.rng")
 
 local Battle = {}
 Battle.__index = Battle
@@ -14,7 +15,7 @@ function Battle.new(params)
   local enemyScale = data.config.enemyScale or { hp = 1.3, damage = 1.3 }
 
   local self = setmetatable({}, Battle)
-  self.rng = params.rng
+  self.rng = params.rng or RNG.new(params.seed or 1)
   self.events = params.events or Events.new()
 
   -- Player
@@ -225,10 +226,10 @@ function Battle:stand()
   self.player.block = score.block
   self.enemy.hp = math.max(0, self.enemy.hp - score.damage)
 
-  -- Golden Ticket check (R-053): +12 coins per golden ticket still in Table
+  -- Golden Ticket check (R-053): coins per golden ticket still in Table from onStandCoins
   for _, c in ipairs(self.table) do
     if c.def.id == "golden_ticket" then
-      self.player.coins = self.player.coins + 12
+      self.player.coins = self.player.coins + (c.def.onStandCoins or 0)
     end
   end
 
@@ -295,12 +296,13 @@ end
 
 -- R-012: Clean Up
 function Battle:cleanUp()
-  -- 1. Roll Glass Card break (25%)
+  -- 1. Roll Glass Card break (shatterChance from card def)
   for i = #self.table, 1, -1 do
     local c = self.table[i]
     if c.def.id == "glass" then
-      local roll = self.rng and self.rng:random() or math.random()
-      if roll < 0.25 then
+      local roll = self.rng:random()
+      local shatterChance = c.def.shatterChance or 0.25
+      if roll < shatterChance then
         -- Permanently destroy from player deck
         self.deck:removeCard(c.uid)
         table.remove(self.table, i)

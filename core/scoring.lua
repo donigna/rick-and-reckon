@@ -105,24 +105,32 @@ function Scoring.compute(tableCards, relics, ctx)
     end
   end
 
+  local data = DataLoader.get()
+  local relicsById = data.relicsById or {}
+
   -- Relic bonuses (Phase 1 / MVP)
   if relicSet["lucky_seven"] then
     local hasSeven = false
+    local rDef = relicsById["lucky_seven"]
+    local targetVal = (rDef and rDef.when and rDef.when.value) or 7
+    local addAmt = (rDef and rDef.effect and rDef.effect.amount) or 1
     for _, c in ipairs(tableNorm) do
-      if c.def.id ~= "ace" and c.def.value == 7 then
+      if c.def.id ~= "ace" and c.def.value == targetVal then
         hasSeven = true
         break
       end
     end
     if hasSeven then
-      addMult = addMult + 1
-      table.insert(scoreLog, { source = "Lucky Seven", kind = "addMult", amount = 1 })
+      addMult = addMult + addAmt
+      table.insert(scoreLog, { source = "Lucky Seven", kind = "addMult", amount = addAmt })
     end
   end
 
   if relicSet["pair_power"] then
     local ranks = {}
     local hasPair = false
+    local rDef = relicsById["pair_power"]
+    local chipAmt = (rDef and rDef.effect and rDef.effect.amount) or 15
     for _, c in ipairs(tableNorm) do
       local r = c.def.rank
       if r ~= nil then
@@ -134,8 +142,8 @@ function Scoring.compute(tableCards, relics, ctx)
       end
     end
     if hasPair then
-      bonusChips = bonusChips + 15
-      table.insert(scoreLog, { source = "Pair Power", kind = "chips", amount = 15 })
+      bonusChips = bonusChips + chipAmt
+      table.insert(scoreLog, { source = "Pair Power", kind = "chips", amount = chipAmt })
     end
   end
 
@@ -149,20 +157,30 @@ function Scoring.compute(tableCards, relics, ctx)
 
   local perfectMult = cfg.perfectMult
   if relicSet["extended_limit"] then
-    perfectMult = 2
+    local rDef = relicsById["extended_limit"]
+    local extPerf = 2
+    if rDef and rDef.effect and rDef.effect.effects then
+      for _, eff in ipairs(rDef.effect.effects) do
+        if eff.type == "setPerfectMult" then extPerf = eff.value or extPerf end
+      end
+    end
+    perfectMult = extPerf
   end
 
   -- R-025, R-026: Closeness Ramp (applied at Stage 4, multiplicative on MulFactor)
   -- Only for non-Perfect, non-Underdog stands. Ramp, Perfect, and Underdog are mutually exclusive.
-  local underdogActive = relicSet["underdog_badge"] and totalValue <= 15
+  local rUnderdog = relicsById["underdog_badge"]
+  local underdogMaxVal = (rUnderdog and rUnderdog.when and rUnderdog.when.value) or 15
+  local underdogMult = (rUnderdog and rUnderdog.effect and rUnderdog.effect.amount) or 2.5
+  local underdogActive = relicSet["underdog_badge"] and totalValue <= underdogMaxVal
 
   if perfect then
     mulMult = mulMult * perfectMult
     table.insert(scoreLog, { source = "Perfect", kind = "mulMult", amount = perfectMult })
   elseif underdogActive then
     -- R-022: Underdog and Perfect MUST NOT be active together
-    mulMult = mulMult * 2.5
-    table.insert(scoreLog, { source = "Underdog Badge", kind = "mulMult", amount = 2.5 })
+    mulMult = mulMult * underdogMult
+    table.insert(scoreLog, { source = "Underdog Badge", kind = "mulMult", amount = underdogMult })
   else
     -- R-025: Closeness Ramp from config
     local rampMult = rampCfg[tostring(totalValue)]
