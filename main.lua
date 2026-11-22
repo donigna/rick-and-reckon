@@ -194,7 +194,11 @@ end
 function love.draw()
     push:start()
     game:draw()
-    push:finish(CRT.getShader())
+    if CRT.enabled and CRT.shader then
+        push:finish(CRT.shader)
+    else
+        push:finish()
+    end
 end
 
 function love.resize(w, h)

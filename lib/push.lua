@@ -215,15 +215,18 @@ function push:finish(shader)
 
     --draw render
     love.graphics.translate(self._OFFSET.x, self._OFFSET.y)
-    local shader = shader or _render.shader
+    local shaderToUse = shader
+    if shaderToUse == nil then
+        shaderToUse = _render.shader
+    end
     love.graphics.push()
     love.graphics.scale(self._SCALE.x, self._SCALE.y)
     local shaderTable = {}
-    if shader then
-        if type(shader) == "table" then
-            shaderTable = shader
+    if shaderToUse then
+        if type(shaderToUse) == "table" then
+            shaderTable = shaderToUse
         else
-            shaderTable = { shader }
+            shaderTable = { shaderToUse }
         end
     end
     self:applyShaders(_render.canvas, shaderTable)
