@@ -277,9 +277,16 @@ function BattleView:update(dt)
 end
 
 function BattleView:afterBattleWin()
-    -- Sync deck back to game
-    self.game.player.deck = self.battle.deck.allCards
-    self.game.player.hp = self.battle.player.hp
+    if self.game.run then
+        self.game.run:applyBattleResult(self.battle)
+        self.game.player.deck = self.game.run.deck
+        self.game.player.hp = self.game.run.hp
+        self.game.player.coins = self.game.run.coins
+    else
+        -- Sync deck back to game
+        self.game.player.deck = self.battle.deck.allCards
+        self.game.player.hp = self.battle.player.hp
+    end
     self.game.player.block = self.battle.player.block
 
     if self.game.pendingBattleType == 'elite' then

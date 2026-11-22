@@ -28,8 +28,12 @@ function EliteReward:enter()
     local rng = self.game.rng
     
     -- Generate coins
-    self.coins = rng:random(cfg.coins[1], cfg.coins[2])
-    self.game.player.coins = self.game.player.coins + self.coins
+    if self.game.run then
+        self.coins = self.game.run:applyReward('elite_coins')
+    else
+        self.coins = rng:random(cfg.coins[1], cfg.coins[2])
+        self.game.player.coins = self.game.player.coins + self.coins
+    end
     
     -- Get MVP relics not owned
     local ownedSet = {}
@@ -80,7 +84,11 @@ function EliteReward:createButtons()
     self.buttons.confirm = Button.new('CLAIM RELIC', cx - 180, 880, 360, 84, function()
         if self.selectedIndex then
             local chosen = self.relics[self.selectedIndex].id
-            table.insert(self.game.startingRelics, chosen)
+            if self.game.run then
+                self.game.run:applyReward('relic', { relicId = chosen })
+            else
+                table.insert(self.game.startingRelics, chosen)
+            end
             self.game:changeState('map')
         end
     end)

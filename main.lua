@@ -1,6 +1,7 @@
 local DataLoader = require('core.data_loader')
 local RNG = require('core.rng')
 local Deck = require('core.deck')
+local Run = require('core.run')
 local Scoring = require('core.scoring')
 local Battle = require('core.battle')
 local EnemyAI = require('core.enemy_ai')
@@ -35,12 +36,6 @@ function Game.new()
     self.states = {}
     self.rng = RNG.new(os.time())
     self.startingRelics = {}
-    self.player = {
-        hp = 70,
-        maxHp = 70,
-        coins = 0,
-        deck = {}
-    }
     self.runSeed = self.rng.seed
     self.settings = Settings.load()
     return self
@@ -48,13 +43,7 @@ end
 
 function Game:load()
     DataLoader.load('data')
-    local data = DataLoader.get()
-    
-    -- Initialize starting deck
-    self.player.deck = {}
-    for _, id in ipairs(data.config.startingDeck) do
-        table.insert(self.player.deck, Deck.createInstance(id))
-    end
+    self:startNewRun()
 
     self.states.menu = Menu.new(self)
     self.states.settings = Settings.new(self)
@@ -95,23 +84,17 @@ end
 
 function Game:setStartingRelic(relicId)
     self.startingRelics = {relicId}
+    if self.run then
+        self.run.relics = {relicId}
+    end
 end
 
 function Game:startNewRun()
-    local data = DataLoader.get()
-    -- New RNG seed for new run
     self.rng = RNG.new(os.time())
     self.runSeed = self.rng.seed
-    
-    -- Reset player state
-    self.player.hp = 70
-    self.player.maxHp = 70
-    self.player.coins = 0
-    self.player.deck = {}
-    for _, id in ipairs(data.config.startingDeck) do
-        table.insert(self.player.deck, Deck.createInstance(id))
-    end
-    self.startingRelics = {}
+    self.run = Run.startRun(self.runSeed)
+    self.player = self.run
+    self.startingRelics = self.run.relics
     
     -- Recreate map state for fresh map generation
     self.states.map = Map.new(self)

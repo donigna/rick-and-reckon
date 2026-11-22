@@ -51,7 +51,11 @@ function Shop:enter()
     local relicPrice = cfg.relicPrice[rng:random(1, #cfg.relicPrice)]
     self.shopRelic = { def = relicDef, price = relicPrice }
 
-    self.removePrice = cfg.removeBase + cfg.removeStep * self.removeCount
+    if self.game.run then
+        self.removePrice = self.game.run:getRemoveCost()
+    else
+        self.removePrice = cfg.removeBase + cfg.removeStep * self.removeCount
+    end
 
     self:createButtons()
     self:createCardViews()
@@ -142,9 +146,18 @@ end
 
 function Shop:buyCard(index)
     local card = self.shopCards[index]
-    if card and self.game.player.coins >= card.price then
-        self.game.player.coins = self.game.player.coins - card.price
-        table.insert(self.game.player.deck, card.instance)
+    if not card then return end
+    local ok = false
+    if self.game.run then
+        ok = self.game.run:buyItem('card', card)
+    else
+        if self.game.player.coins >= card.price then
+            self.game.player.coins = self.game.player.coins - card.price
+            table.insert(self.game.player.deck, card.instance)
+            ok = true
+        end
+    end
+    if ok then
         self.floatText:add('Bought ' .. card.def.name, 1920 / 2, 330, Theme.colors.green_light, 1.5, 30)
         self.shopCards[index] = nil
         self.buttons['card_' .. index].enabled = false
@@ -155,9 +168,17 @@ function Shop:buyCard(index)
 end
 
 function Shop:buyRelic()
-    if self.game.player.coins >= self.shopRelic.price then
-        self.game.player.coins = self.game.player.coins - self.shopRelic.price
-        table.insert(self.game.startingRelics, self.shopRelic.def.id)
+    local ok = false
+    if self.game.run then
+        ok = self.game.run:buyItem('relic', { price = self.shopRelic.price, relicId = self.shopRelic.def.id })
+    else
+        if self.game.player.coins >= self.shopRelic.price then
+            self.game.player.coins = self.game.player.coins - self.shopRelic.price
+            table.insert(self.game.startingRelics, self.shopRelic.def.id)
+            ok = true
+        end
+    end
+    if ok then
         self.floatText:add('Bought ' .. self.shopRelic.def.name, 1920 / 2, 330, Theme.colors.green_light, 1.5, 30)
         self.shopRelic = nil
         self.buttons.relic.enabled = false
@@ -168,6 +189,9 @@ function Shop:buyRelic()
 end
 
 function Shop:openRemoveMenu()
+    if self.game.run then
+        self.removePrice = self.game.run:getRemoveCost()
+    end
     if self.game.player.coins >= self.removePrice then
         self.removing = true
         self.removeOptions = {}
@@ -214,13 +238,24 @@ function Shop:createRemoveButtons()
 end
 
 function Shop:removeCard(deckIndex)
-    if self.game.player.coins >= self.removePrice then
-        self.game.player.coins = self.game.player.coins - self.removePrice
-        local removed = table.remove(self.game.player.deck, deckIndex)
+    local ok, removed
+    if self.game.run then
+        ok, removed = self.game.run:removeCard(deckIndex)
+        if ok then
+            self.removePrice = self.game.run:getRemoveCost()
+        end
+    else
+        if self.game.player.coins >= self.removePrice then
+            self.game.player.coins = self.game.player.coins - self.removePrice
+            removed = table.remove(self.game.player.deck, deckIndex)
+            self.removeCount = self.removeCount + 1
+            self.removePrice = DataLoader.get().config.shop.removeBase +
+                DataLoader.get().config.shop.removeStep * self.removeCount
+            ok = true
+        end
+    end
+    if ok then
         self.floatText:add('Removed ' .. removed.def.name, 1920 / 2, 330, Theme.colors.gold, 1.5, 30)
-        self.removeCount = self.removeCount + 1
-        self.removePrice = DataLoader.get().config.shop.removeBase +
-            DataLoader.get().config.shop.removeStep * self.removeCount
         self.removeButton.text = 'REMOVE CARD (' .. self.removePrice .. ')'
         self.removing = false
         self.removeButtons = nil

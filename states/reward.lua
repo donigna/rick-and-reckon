@@ -30,12 +30,20 @@ function Reward:enter()
     local cfg = data.config.rewards
 
     if self.game.pendingBattleType == 'boss' then
-        self.game.player.coins = self.game.player.coins + cfg.bossCoins
+        if self.game.run then
+            self.game.run:applyReward('boss_coins')
+        else
+            self.game.player.coins = self.game.player.coins + cfg.bossCoins
+        end
         self.message = 'BOSS DEFEATED! Choose a reward:'
     else
-        local fightCoins = cfg.fightCoins
-        local coins = self.game.rng:random(fightCoins[1], fightCoins[2])
-        self.game.player.coins = self.game.player.coins + coins
+        if self.game.run then
+            self.game.run:applyReward('fight_coins')
+        else
+            local fightCoins = cfg.fightCoins
+            local coins = self.game.rng:random(fightCoins[1], fightCoins[2])
+            self.game.player.coins = self.game.player.coins + coins
+        end
         self.message = 'Victory! Choose a reward:'
     end
 
@@ -105,7 +113,11 @@ end
 function Reward:chooseCard(index)
     local card = self.rewardCards[index]
     if card then
-        table.insert(self.game.player.deck, card.instance)
+        if self.game.run then
+            self.game.run:applyReward('card', { cardInstance = card.instance })
+        else
+            table.insert(self.game.player.deck, card.instance)
+        end
         self.floatText:add('Obtained ' .. card.def.name, 1920 / 2, 330, Theme.colors.green_light, 1.5, 30)
     end
     self:nextFloor()
@@ -113,8 +125,13 @@ end
 
 function Reward:skipReward()
     local data = DataLoader.get()
-    self.game.player.coins = self.game.player.coins + data.config.rewards.skipCoins
-    self.floatText:add('+' .. data.config.rewards.skipCoins .. ' Gold', 1920 / 2, 330, Theme.colors.gold, 1.5, 30)
+    local skipCoins = data.config.rewards.skipCoins
+    if self.game.run then
+        self.game.run:applyReward('skip')
+    else
+        self.game.player.coins = self.game.player.coins + skipCoins
+    end
+    self.floatText:add('+' .. skipCoins .. ' Gold', 1920 / 2, 330, Theme.colors.gold, 1.5, 30)
     self:nextFloor()
 end
 

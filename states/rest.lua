@@ -87,15 +87,28 @@ function Rest:confirm()
     local upgradeCfg = data.config.upgrade
     
     if self.mode == 'heal' then
-        local heal = math.floor(self.game.player.maxHp * restCfg.healPctMaxHp)
-        self.game.player.hp = math.min(self.game.player.maxHp, self.game.player.hp + heal)
+        local heal = 0
+        if self.game.run then
+            heal = self.game.run:restHeal()
+        else
+            heal = math.floor(self.game.player.maxHp * restCfg.healPctMaxHp)
+            self.game.player.hp = math.min(self.game.player.maxHp, self.game.player.hp + heal)
+        end
         self.floatText:add('Healed ' .. heal .. ' HP', 1920/2, 330, Theme.colors.green_light, 1.5, 30)
     elseif self.mode == 'upgrade' and self.selectedCardIndex then
+        local ok = false
         local card = self.game.player.deck[self.selectedCardIndex]
-        if card and (card.chipBonus or 0) < upgradeCfg.chipBonus then
-            card.chipBonus = (card.chipBonus or 0) + upgradeCfg.chipBonus
-            if card.chipBonus > upgradeCfg.chipBonus then card.chipBonus = upgradeCfg.chipBonus end
-            self.floatText:add('Upgraded ' .. card.def.name .. ' (+6 Chips)', 1920/2, 330, Theme.colors.gold, 1.5, 30)
+        if self.game.run then
+            ok, card = self.game.run:restUpgrade(self.selectedCardIndex)
+        else
+            if card and (card.chipBonus or 0) < upgradeCfg.chipBonus then
+                card.chipBonus = (card.chipBonus or 0) + upgradeCfg.chipBonus
+                if card.chipBonus > upgradeCfg.chipBonus then card.chipBonus = upgradeCfg.chipBonus end
+                ok = true
+            end
+        end
+        if ok and card then
+            self.floatText:add('Upgraded ' .. card.def.name .. ' (+' .. upgradeCfg.chipBonus .. ' Chips)', 1920/2, 330, Theme.colors.gold, 1.5, 30)
         end
     end
     
