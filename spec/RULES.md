@@ -71,8 +71,9 @@ Kata kunci: **MUST** = wajib, **SHOULD** = disarankan. Setiap aturan punya ID un
 
 ## I. Run, Map, Ekonomi
 - **R-080** Run dimulai: pemain memilih 1 dari 3 relic acak (pool MVP). Dek awal dari `config.startingDeck`. Seed run ditampilkan.
-- **R-081** Map linear 8 lantai, 1 pilihan node per lantai dari `data/map.json`.
+- **R-081 (v1.3)** Peta bercabang ala Slay the Spire. Grid lebar 5 lajur, 8 lantai (lantai 1 = Fight semua; lantai 8 = satu node Boss; lantai 7 = semua Rest). Mulai 3 jalur dari lantai 1. Tiap node terhubung ke 1-2 node di lantai berikutnya pada lajur yang sama atau bersebelahan; garis tidak boleh bersilangan. Peta dibangun dari seed run (deterministik). Bobot tipe node (lantai 2-6): Fight 50%, Elite 15%, Shop 15%, Rest 20%. Elite tidak muncul di lantai < 3. Tidak ada dua Elite, Shop, atau Rest berurutan di satu jalur. Setiap jalur ke Boss melewati minimal 3 Fight. Setiap peta punya minimal 1 Shop dan 1 Rest yang dapat dijangkau.
 - **R-082** Reward Fight: koin sesuai `config.rewards` + 3 pilihan kartu (`rewardable:true`); skip = +10 koin.
 - **R-083** Rest: pilih satu — heal 30% Max HP, atau upgrade 1 kartu.
 - **R-084** Shop: 3 kartu, 1 relic, 1 slot Remove Card (harga 50, +25 tiap pemakaian dalam run).
 - **R-085** Victory = mengalahkan THE HOUSE. Game Over = HP ≤ 0. Tidak ada meta-progression.
+- **R-086 Elite**: node baru. Dua musuh Elite di `data/enemies.json` (pool "elite"), HP sekitar 1.5x musuh biasa, satu mekanik khusus tiap Elite (gunakan Intent yang sudah ada). Hadiah: koin 30-45 + pilih 1 dari 3 relic (pool MVP, belum dimiliki).
