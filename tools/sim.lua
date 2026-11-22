@@ -548,7 +548,7 @@ print(string.format('%-50s | %-10s | %-25s | %s', 'Criterion', 'Value', 'Target'
 printSep(90)
 local passed = 0
 for _, c in ipairs(checks) do
-  print(string.format('%-50s | %-10s | %-25s | %s', c.name, c.val, c.target, c.pass and \ PASS\ or \FAIL\))
+  print(string.format('%-50s | %-10s | %-25s | %s', c.name, c.val, c.target, c.pass and 'PASS' or 'FAIL'))
   if c.pass then passed = passed + 1 end
 end
 printSep(90)

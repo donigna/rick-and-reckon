@@ -7,6 +7,7 @@ local EnemyAI = require('core.enemy_ai')
 local RelicManager = require('core.relic_manager')
 local TableBG = require('shaders.table_bg')
 local SceneTransition = require('shaders.scene_transition')
+local CRT = require('shaders.crt')
 
 local Menu = require('states.menu')
 local RelicPick = require('states.relic_pick')
@@ -197,15 +198,20 @@ function love.load()
     push:setBorderColor(Theme.colors.bg_dark)
     TableBG.init()
     SceneTransition.init()
+    CRT.init()
+    CRT.enabled = (game.settings and game.settings.crt ~= false) or CRT.enabled
+    push:setShader("_render", CRT.getShader())
     game:load()
 end
 
 function love.update(dt)
     game:update(dt)
+    CRT.update(dt)
 end
 
 function love.draw()
     push:start()
+    push:setShader("_render", CRT.getShader())
     game:draw()
     push:finish()
 end
@@ -243,6 +249,21 @@ function love.wheelmoved(x, y)
     end
 end
 
+-- Debug mode state
+local debugMode = false
+local debugScenes = {
+    ['1'] = 'menu',
+    ['2'] = 'relic_pick',
+    ['3'] = 'map',
+    ['4'] = 'battle',
+    ['5'] = 'reward',
+    ['6'] = 'elite_reward',
+    ['7'] = 'shop',
+    ['8'] = 'rest',
+    ['9'] = 'victory',
+    ['0'] = 'game_over',
+}
+
 function love.keypressed(key)
     if key == 'f11' then
         game:toggleFullscreen()
@@ -252,6 +273,19 @@ function love.keypressed(key)
         local filename = "screenshot_" .. os.date("%Y%m%d_%H%M%S") .. ".png"
         love.graphics.captureScreenshot(filename)
         print("Screenshot saved: " .. filename)
+        return
+    end
+    -- Debug mode toggle: F1
+    if key == 'f1' then
+        debugMode = not debugMode
+        print("Debug mode: " .. (debugMode and "ON" or "OFF"))
+        return
+    end
+    -- Scene switching in debug mode: 1-9,0
+    if debugMode and debugScenes[key] then
+        local target = debugScenes[key]
+        print("Switching to: " .. target)
+        game:changeState(target)
         return
     end
     game:keypressed(key)
