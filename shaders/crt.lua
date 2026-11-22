@@ -4,7 +4,7 @@ local CRT = {
     time = 0,
     shader = nil,
     params = {
-        warp = 0.25,          -- Curvature amount (0.0 = flat, 0.25 - 0.5 = curved CRT)
+        warp = 0.10,          -- Curvature amount (0.0 = flat, 0.25 - 0.5 = curved CRT)
         scanline = 0.18,      -- Scanline intensity (0.0 = none, 0.3 = strong)
         aberration = 0.00001, -- Chromatic aberration / RGB fringe
         vignette = 0.22,      -- Corner shadow / tube bezel
