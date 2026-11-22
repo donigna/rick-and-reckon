@@ -1,7 +1,7 @@
 local Bar = {}
 Bar.__index = Bar
 
-function Bar.new(x, y, w, h, max, current, label, color)
+function Bar.new(x, y, w, h, max, current, label, color, align)
     local self = setmetatable({}, Bar)
     self.x = x
     self.y = y
@@ -10,8 +10,9 @@ function Bar.new(x, y, w, h, max, current, label, color)
     self.max = max or 100
     self.current = current or 0
     self.label = label or ''
-    self.color = color or {0.2, 0.8, 0.3, 1}
-    self.bgColor = {0.15, 0.15, 0.2, 1}
+    self.color = color or { 0.2, 0.8, 0.3, 1 }
+    self.bgColor = { 0.15, 0.15, 0.2, 1 }
+    self.align = align or 'left'
     return self
 end
 
@@ -31,7 +32,8 @@ function Bar:draw()
     love.graphics.rectangle('line', self.x, self.y, self.w, self.h, 3, 3)
     if self.label ~= '' then
         love.graphics.setColor(1, 1, 1, 1)
-        love.graphics.printf(self.label .. ': ' .. math.floor(self.current) .. '/' .. self.max, self.x, self.y - 18, self.w, 'left')
+        love.graphics.printf(self.label .. ': ' .. math.floor(self.current) .. '/' .. self.max, self.x, self.y - 32,
+            self.w, self.align)
     end
     love.graphics.setColor(r, g, b, a)
 end

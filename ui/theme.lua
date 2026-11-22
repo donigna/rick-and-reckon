@@ -6,51 +6,51 @@ local Theme = {}
 -- Color palette
 Theme.colors = {
     -- Background
-    bg_dark        = {0.06, 0.06, 0.08, 1},
-    bg_table       = {0.08, 0.18, 0.10, 1},      -- Dark green felt
-    bg_table_light = {0.10, 0.22, 0.12, 1},
-    bg_panel       = {0.10, 0.08, 0.12, 1},
-    bg_panel_light = {0.14, 0.12, 0.18, 1},
+    bg_dark        = { 0.06, 0.06, 0.08, 1 },
+    bg_table       = { 0.08, 0.18, 0.10, 1 }, -- Dark green felt
+    bg_table_light = { 0.10, 0.22, 0.12, 1 },
+    bg_panel       = { 0.10, 0.08, 0.12, 1 },
+    bg_panel_light = { 0.14, 0.12, 0.18, 1 },
 
     -- Accents
-    gold           = {1.00, 0.84, 0.18, 1},
-    gold_dark      = {0.85, 0.70, 0.10, 1},
-    gold_light     = {1.00, 0.92, 0.40, 1},
-    red            = {0.95, 0.25, 0.25, 1},
-    red_dark       = {0.70, 0.15, 0.15, 1},
-    red_light      = {1.00, 0.45, 0.45, 1},
-    green          = {0.25, 0.85, 0.35, 1},
-    green_dark     = {0.15, 0.65, 0.25, 1},
-    green_light    = {0.45, 1.00, 0.55, 1},
-    blue           = {0.30, 0.65, 1.00, 1},
-    blue_dark      = {0.15, 0.45, 0.80, 1},
-    blue_light     = {0.55, 0.80, 1.00, 1},
-    purple         = {0.80, 0.35, 0.95, 1},
-    purple_dark    = {0.60, 0.20, 0.75, 1},
-    orange         = {1.00, 0.55, 0.15, 1},
-    orange_dark    = {0.85, 0.40, 0.05, 1},
+    gold           = { 1.00, 0.84, 0.18, 1 },
+    gold_dark      = { 0.85, 0.70, 0.10, 1 },
+    gold_light     = { 1.00, 0.92, 0.40, 1 },
+    red            = { 0.95, 0.25, 0.25, 1 },
+    red_dark       = { 0.70, 0.15, 0.15, 1 },
+    red_light      = { 1.00, 0.45, 0.45, 1 },
+    green          = { 0.25, 0.85, 0.35, 1 },
+    green_dark     = { 0.15, 0.65, 0.25, 1 },
+    green_light    = { 0.45, 1.00, 0.55, 1 },
+    blue           = { 0.30, 0.65, 1.00, 1 },
+    blue_dark      = { 0.15, 0.45, 0.80, 1 },
+    blue_light     = { 0.55, 0.80, 1.00, 1 },
+    purple         = { 0.80, 0.35, 0.95, 1 },
+    purple_dark    = { 0.60, 0.20, 0.75, 1 },
+    orange         = { 1.00, 0.55, 0.15, 1 },
+    orange_dark    = { 0.85, 0.40, 0.05, 1 },
 
     -- Text
-    text_white     = {1.00, 1.00, 1.00, 1},
-    text_light     = {0.90, 0.90, 0.95, 1},
-    text_muted     = {0.65, 0.65, 0.70, 1},
-    text_dark      = {0.15, 0.12, 0.10, 1},
-    text_gold      = {1.00, 0.88, 0.25, 1},
+    text_white     = { 1.00, 1.00, 1.00, 1 },
+    text_light     = { 0.90, 0.90, 0.95, 1 },
+    text_muted     = { 0.65, 0.65, 0.70, 1 },
+    text_dark      = { 0.15, 0.12, 0.10, 1 },
+    text_gold      = { 1.00, 0.88, 0.25, 1 },
 
     -- UI
-    border_dark    = {0.25, 0.20, 0.30, 1},
-    border_light   = {0.45, 0.40, 0.50, 1},
-    border_gold    = {0.85, 0.70, 0.20, 1},
-    shadow         = {0.00, 0.00, 0.00, 0.5},
+    border_dark    = { 0.25, 0.20, 0.30, 1 },
+    border_light   = { 0.45, 0.40, 0.50, 1 },
+    border_gold    = { 0.85, 0.70, 0.20, 1 },
+    shadow         = { 0.00, 0.00, 0.00, 0.5 },
 
     -- Card suits
-    suit_red       = {0.95, 0.20, 0.25, 1},
-    suit_black     = {0.10, 0.10, 0.12, 1},
+    suit_red       = { 0.95, 0.20, 0.25, 1 },
+    suit_black     = { 0.10, 0.10, 0.12, 1 },
 
     -- Status
-    bust_green     = {0.30, 1.00, 0.40, 1},
-    bust_yellow    = {1.00, 0.90, 0.20, 1},
-    bust_red       = {1.00, 0.30, 0.30, 1},
+    bust_green     = { 0.30, 1.00, 0.40, 1 },
+    bust_yellow    = { 1.00, 0.90, 0.20, 1 },
+    bust_red       = { 1.00, 0.30, 0.30, 1 },
 }
 
 -- Fonts (created on demand)
@@ -105,9 +105,9 @@ end
 function Theme.drawButton(x, y, w, h, text, fontSize, enabled, hovered, pressed, colors)
     colors = colors or {}
     local bg = enabled and (pressed and colors.bgPressed or (hovered and colors.bgHover or colors.bg))
-                  or colors.bgDisabled or Theme.colors.bg_panel
+        or colors.bgDisabled or Theme.colors.bg_panel
     local border = enabled and (hovered and colors.borderHover or colors.border)
-                    or colors.borderDisabled or Theme.colors.border_dark
+        or colors.borderDisabled or Theme.colors.border_dark
     local textColor = enabled and colors.text or colors.textDisabled or Theme.colors.text_muted
 
     local r, g, b, a = love.graphics.getColor()
@@ -124,7 +124,7 @@ function Theme.drawButton(x, y, w, h, text, fontSize, enabled, hovered, pressed,
         love.graphics.setColor(textColor)
     end
     Theme.setFont(fontSize or 16)
-    love.graphics.printf(text, x, y + h/2 - (fontSize or 16)/2, w, 'center')
+    love.graphics.printf(text, x, y + h / 2 - (fontSize or 16) / 2, w, 'center')
     love.graphics.setColor(r, g, b, a)
 end
 
@@ -137,22 +137,22 @@ function Theme.drawSuit(suit, x, y, size, colorName)
     local s = size or 16
     if suit == 'hearts' then
         -- Heart shape
-        love.graphics.circle('fill', x - s/4, y - s/6, s/4)
-        love.graphics.circle('fill', x + s/4, y - s/6, s/4)
-        love.graphics.polygon('fill', x - s/2, y, x, y + s/2, x + s/2, y)
+        love.graphics.circle('fill', x - s / 4, y - s / 6, s / 4)
+        love.graphics.circle('fill', x + s / 4, y - s / 6, s / 4)
+        love.graphics.polygon('fill', x - s / 2, y, x, y + s / 2, x + s / 2, y)
     elseif suit == 'diamonds' then
-        love.graphics.polygon('fill', x, y - s/2, x + s/2, y, x, y + s/2, x - s/2, y)
+        love.graphics.polygon('fill', x, y - s / 2, x + s / 2, y, x, y + s / 2, x - s / 2, y)
     elseif suit == 'clubs' then
-        love.graphics.circle('fill', x, y - s/6, s/4)
-        love.graphics.circle('fill', x - s/4, y + s/6, s/4)
-        love.graphics.circle('fill', x + s/4, y + s/6, s/4)
-        love.graphics.polygon('fill', x - s/6, y + s/3, x, y + s/2, x + s/6, y + s/3)
+        love.graphics.circle('fill', x, y - s / 6, s / 4)
+        love.graphics.circle('fill', x - s / 4, y + s / 6, s / 4)
+        love.graphics.circle('fill', x + s / 4, y + s / 6, s / 4)
+        love.graphics.polygon('fill', x - s / 6, y + s / 3, x, y + s / 2, x + s / 6, y + s / 3)
     elseif suit == 'spades' then
-        love.graphics.circle('fill', x, y - s/6, s/4)
-        love.graphics.circle('fill', x - s/4, y + s/6, s/4)
-        love.graphics.circle('fill', x + s/4, y + s/6, s/4)
-        love.graphics.polygon('fill', x - s/4, y + s/3, x, y + s/2, x + s/4, y + s/3)
-        love.graphics.polygon('fill', x - s/6, y + s/3, x, y + s/2, x + s/6, y + s/3)
+        love.graphics.circle('fill', x, y - s / 6, s / 4)
+        love.graphics.circle('fill', x - s / 4, y + s / 6, s / 4)
+        love.graphics.circle('fill', x + s / 4, y + s / 6, s / 4)
+        love.graphics.polygon('fill', x - s / 4, y + s / 3, x, y + s / 2, x + s / 4, y + s / 3)
+        love.graphics.polygon('fill', x - s / 6, y + s / 3, x, y + s / 2, x + s / 6, y + s / 3)
     end
     love.graphics.setColor(r, g, b, a)
 end
@@ -180,7 +180,6 @@ function Theme.drawRelicIcon(relicId, x, y, size)
         love.graphics.circle('fill', x - half + 4, y - half + 4, 2)
         love.graphics.circle('fill', x + half - 4, y - half + 4, 2)
         love.graphics.circle('fill', x, y + half - 4, 2)
-
     elseif relicId == 'pair_power' then
         -- Two overlapping cards with =
         Theme.setColor('blue_light')
@@ -189,31 +188,28 @@ function Theme.drawRelicIcon(relicId, x, y, size)
         Theme.setColor('gold')
         Theme.setFont(size * 0.7, 'bold')
         love.graphics.printf('=', x - half, y - size * 0.1, size, 'center')
-
     elseif relicId == 'underdog_badge' then
         -- Shield with down arrow
         Theme.setColor('purple')
         love.graphics.polygon('fill',
             x, y - half,
-            x + half, y - half/2,
-            x + half, y + half/2,
+            x + half, y - half / 2,
+            x + half, y + half / 2,
             x, y + half,
-            x - half, y + half/2,
-            x - half, y - half/2
+            x - half, y + half / 2,
+            x - half, y - half / 2
         )
         Theme.setColor('gold')
         Theme.setFont(size * 0.8, 'bold')
         love.graphics.printf('↓', x - half, y - size * 0.25, size, 'center')
-
     elseif relicId == 'safety_helmet' then
         -- Hard hat
         Theme.setColor('orange')
-        love.graphics.rectangle('fill', x - half, y - half/2, size, size * 0.6, 4, 4)
+        love.graphics.rectangle('fill', x - half, y - half / 2, size, size * 0.6, 4, 4)
         love.graphics.rectangle('fill', x - half * 1.5, y, size * 1.5, size * 0.3, 2, 2)
         -- Reflector stripe
         Theme.setColor('gold')
-        love.graphics.rectangle('fill', x - half + 4, y - half/2 + 4, size - 8, 3, 1, 1)
-
+        love.graphics.rectangle('fill', x - half + 4, y - half / 2 + 4, size - 8, 3, 1, 1)
     elseif relicId == 'loaded_dice' then
         -- Dice showing 6
         Theme.setColor('red_light')
@@ -221,13 +217,12 @@ function Theme.drawRelicIcon(relicId, x, y, size)
         Theme.setColor('text_white')
         local dotSize = size / 6
         local offsets = {
-            {-half + dotSize*2, -half + dotSize*2}, {-half + dotSize*2, 0}, {-half + dotSize*2, half - dotSize*2},
-            {half - dotSize*2, -half + dotSize*2}, {half - dotSize*2, 0}, {half - dotSize*2, half - dotSize*2}
+            { -half + dotSize * 2, -half + dotSize * 2 }, { -half + dotSize * 2, 0 }, { -half + dotSize * 2, half - dotSize * 2 },
+            { half - dotSize * 2, -half + dotSize * 2 }, { half - dotSize * 2, 0 }, { half - dotSize * 2, half - dotSize * 2 }
         }
         for _, o in ipairs(offsets) do
-            love.graphics.circle('fill', x + o[1], y + o[2], dotSize/2)
+            love.graphics.circle('fill', x + o[1], y + o[2], dotSize / 2)
         end
-
     elseif relicId == 'vampiric_chip' then
         -- Chip with bat wings
         Theme.setColor('purple_dark')
@@ -237,9 +232,8 @@ function Theme.drawRelicIcon(relicId, x, y, size)
         love.graphics.printf('♥', x - half, y - size * 0.2, size, 'center')
         -- Wings
         Theme.setColor('purple')
-        love.graphics.polygon('fill', x - half, y, x - half * 1.8, y - half/2, x - half/2, y - half/4)
-        love.graphics.polygon('fill', x + half, y, x + half * 1.8, y - half/2, x + half/2, y - half/4)
-
+        love.graphics.polygon('fill', x - half, y, x - half * 1.8, y - half / 2, x - half / 2, y - half / 4)
+        love.graphics.polygon('fill', x + half, y, x + half * 1.8, y - half / 2, x + half / 2, y - half / 4)
     else
         -- Default: question mark
         Theme.setColor('text_muted')
@@ -259,10 +253,9 @@ function Theme.drawIntentIcon(intentType, damage, x, y, size)
         -- Sword
         Theme.setColor('red_light')
         love.graphics.rectangle('fill', x - 2, y - half, 4, size * 0.7, 2, 2)
-        love.graphics.polygon('fill', x - half/2, y - half * 0.7, x, y - half, x + half/2, y - half * 0.7)
+        love.graphics.polygon('fill', x - half / 2, y - half * 0.7, x, y - half, x + half / 2, y - half * 0.7)
         -- Crossguard
         love.graphics.rectangle('fill', x - half, y - half * 0.7, size, 3, 1, 1)
-
     elseif intentType == 'heavy_attack' then
         -- Big axe
         Theme.setColor('red')
@@ -279,34 +272,31 @@ function Theme.drawIntentIcon(intentType, damage, x, y, size)
         love.graphics.line(x - half * 1.2, y - half * 0.9, x + half * 1.2, y - half * 0.9)
         love.graphics.line(x - half * 1.2, y + half * 0.9, x + half * 1.2, y + half * 0.9)
         love.graphics.setLineWidth(1)
-
     elseif intentType == 'squeeze' then
         -- Vice/clamp
         Theme.setColor('orange')
-        love.graphics.rectangle('fill', x - half, y - half/3, half * 0.8, half * 0.66, 2, 2)
-        love.graphics.rectangle('fill', x + half * 0.2, y - half/3, half * 0.8, half * 0.66, 2, 2)
+        love.graphics.rectangle('fill', x - half, y - half / 3, half * 0.8, half * 0.66, 2, 2)
+        love.graphics.rectangle('fill', x + half * 0.2, y - half / 3, half * 0.8, half * 0.66, 2, 2)
         -- Screw
         Theme.setColor('gold')
-        love.graphics.circle('fill', x - half/2, y, 3)
-        love.graphics.circle('fill', x + half/2 + half * 0.2, y, 3)
+        love.graphics.circle('fill', x - half / 2, y, 3)
+        love.graphics.circle('fill', x + half / 2 + half * 0.2, y, 3)
         -- Arrows pointing in
         Theme.setColor('red_light')
-        love.graphics.polygon('fill', x - half, y - half/4, x - half/2, y, x - half, y + half/4)
-        love.graphics.polygon('fill', x + half, y - half/4, x + half/2, y, x + half, y + half/4)
-
+        love.graphics.polygon('fill', x - half, y - half / 4, x - half / 2, y, x - half, y + half / 4)
+        love.graphics.polygon('fill', x + half, y - half / 4, x + half / 2, y, x + half, y + half / 4)
     elseif intentType == 'curse' then
         -- Skull
         Theme.setColor('purple_dark')
-        love.graphics.circle('fill', x, y - half/4, half * 0.7)
+        love.graphics.circle('fill', x, y - half / 4, half * 0.7)
         -- Eyes
         Theme.setColor('bg_dark')
-        love.graphics.circle('fill', x - half/3, y - half/2, half/5)
-        love.graphics.circle('fill', x + half/3, y - half/2, half/5)
+        love.graphics.circle('fill', x - half / 3, y - half / 2, half / 5)
+        love.graphics.circle('fill', x + half / 3, y - half / 2, half / 5)
         -- Teeth
         for i = -2, 2 do
-            love.graphics.rectangle('fill', x + i * 4 - 2, y + half/4, 3, half/3, 1, 1)
+            love.graphics.rectangle('fill', x + i * 4 - 2, y + half / 4, 3, half / 3, 1, 1)
         end
-
     else
         -- Default: exclamation
         Theme.setColor('text_muted')
@@ -335,28 +325,26 @@ function Theme.drawCardIcon(cardId, x, y, size)
         Theme.setColor('blue_light')
         love.graphics.polygon('fill',
             x, y - half,
-            x + half/2, y - half/3,
+            x + half / 2, y - half / 3,
             x + half, y,
-            x + half/2, y + half/3,
+            x + half / 2, y + half / 3,
             x, y + half,
-            x - half/2, y + half/3,
+            x - half / 2, y + half / 3,
             x - half, y,
-            x - half/2, y - half/3
+            x - half / 2, y - half / 3
         )
         -- Center line
         Theme.setColor('blue')
         love.graphics.setLineWidth(1)
         love.graphics.line(x, y - half, x, y + half)
-
     elseif cardId == 'heavy_iron' then
         -- Anvil/weight
         Theme.setColor('text_muted')
-        love.graphics.rectangle('fill', x - half, y - half/3, size, half * 0.5, 2, 2)
+        love.graphics.rectangle('fill', x - half, y - half / 3, size, half * 0.5, 2, 2)
         love.graphics.rectangle('fill', x - half * 0.5, y - half, size * 0.5, half * 1.2, 2, 2)
         Theme.setColor('gold')
         Theme.setFont(half, 'bold')
-        love.graphics.printf('9', x - half, y - half/2, size, 'center')
-
+        love.graphics.printf('9', x - half, y - half / 2, size, 'center')
     elseif cardId == 'glass' then
         -- Diamond shape with crack
         Theme.setColor('blue_light')
@@ -367,20 +355,18 @@ function Theme.drawCardIcon(cardId, x, y, size)
         -- Crack
         Theme.setColor('red')
         love.graphics.setLineWidth(1.5)
-        love.graphics.line(x - half/2, y - half/3, x + half/3, y + half/2)
-        love.graphics.line(x, y, x + half/2, y - half/4)
-
+        love.graphics.line(x - half / 2, y - half / 3, x + half / 3, y + half / 2)
+        love.graphics.line(x, y, x + half / 2, y - half / 4)
     elseif cardId == 'eraser' then
         -- Eraser block
         Theme.setColor('orange')
-        love.graphics.rectangle('fill', x - half, y - half/2, size, size * 0.7, 2, 2)
+        love.graphics.rectangle('fill', x - half, y - half / 2, size, size * 0.7, 2, 2)
         Theme.setColor('orange_dark')
         love.graphics.setLineWidth(1)
-        love.graphics.rectangle('line', x - half, y - half/2, size, size * 0.7, 2, 2)
+        love.graphics.rectangle('line', x - half, y - half / 2, size, size * 0.7, 2, 2)
         Theme.setColor('text_white')
         Theme.setFont(half * 0.8, 'bold')
-        love.graphics.printf('✕', x - half, y - half/2, size, 'center')
-
+        love.graphics.printf('✕', x - half, y - half / 2, size, 'center')
     elseif cardId == 'golden_ticket' then
         -- Ticket with star
         Theme.setColor('gold')
@@ -391,7 +377,6 @@ function Theme.drawCardIcon(cardId, x, y, size)
         Theme.setColor('text_dark')
         Theme.setFont(half, 'bold')
         love.graphics.printf('★', x - half, y - half, size, 'center')
-
     elseif cardId == 'dud' then
         -- Cursed card - X'd out
         Theme.setColor('red_dark')
@@ -400,7 +385,6 @@ function Theme.drawCardIcon(cardId, x, y, size)
         love.graphics.setLineWidth(2)
         love.graphics.line(x - half, y - half, x + half, y + half * 1.2)
         love.graphics.line(x + half, y - half, x - half, y + half * 1.2)
-
     elseif cardId == 'ace' then
         -- Large A with suit symbols
         Theme.setColor('gold_light')
@@ -408,19 +392,18 @@ function Theme.drawCardIcon(cardId, x, y, size)
         love.graphics.printf('A', x - half, y - half, size, 'center')
         -- Mini suits at corners
         Theme.setColor('suit_red')
-        Theme.drawSuit('hearts', x - half/2, y - half/2, half/2)
-        Theme.drawSuit('diamonds', x + half/2, y - half/2, half/2)
+        Theme.drawSuit('hearts', x - half / 2, y - half / 2, half / 2)
+        Theme.drawSuit('diamonds', x + half / 2, y - half / 2, half / 2)
         Theme.setColor('suit_black')
-        Theme.drawSuit('spades', x - half/2, y + half/2, half/2)
-        Theme.drawSuit('clubs', x + half/2, y + half/2, half/2)
-
+        Theme.drawSuit('spades', x - half / 2, y + half / 2, half / 2)
+        Theme.drawSuit('clubs', x + half / 2, y + half / 2, half / 2)
     else
         -- Number card
         local val = cardId:match('n(%d+)') or cardId:match('(%d+)')
         if val then
             Theme.setColor('text_white')
             Theme.setFont(size * 0.7, 'bold')
-            love.graphics.printf(val, x - half, y - half/2, size, 'center')
+            love.graphics.printf(val, x - half, y - half / 2, size, 'center')
         end
     end
 
@@ -447,7 +430,7 @@ function Theme.drawUpgradeMarker(x, y, size)
     -- +6 inside
     Theme.setColor('text_dark')
     Theme.setFont(size * 0.5, 'bold')
-    love.graphics.printf('+6', x - outer, y - outer/2, outer * 2, 'center')
+    love.graphics.printf('+6', x - outer, y - outer / 2, outer * 2, 'center')
     love.graphics.setColor(r, g, b, a)
 end
 
@@ -465,9 +448,9 @@ function Theme.drawGlassCrack(x, y, w, h, shattered)
         -- Spider cracks
         for i = 1, 4 do
             local angle = i * math.pi / 2
-            love.graphics.line(x + w/2, y + h/2,
-                x + w/2 + math.cos(angle) * w * 0.3,
-                y + h/2 + math.sin(angle) * h * 0.3)
+            love.graphics.line(x + w / 2, y + h / 2,
+                x + w / 2 + math.cos(angle) * w * 0.3,
+                y + h / 2 + math.sin(angle) * h * 0.3)
         end
     else
         -- Subtle crack indicator (25% chance visual hint)
@@ -500,16 +483,16 @@ function Theme.drawTableBackground(x, y, w, h)
     -- Center line
     Theme.setColor('gold', 0.2)
     love.graphics.setLineWidth(2)
-    love.graphics.line(x + w/2, y, x + w/2, y + h)
+    love.graphics.line(x + w / 2, y, x + w / 2, y + h)
     love.graphics.setLineWidth(1)
 
     -- Corner decorations
     Theme.setColor('gold', 0.15)
     local cornerSize = 60
-    love.graphics.arc('fill', x + cornerSize, y + cornerSize, cornerSize, math.pi, 3*math.pi/2)
-    love.graphics.arc('fill', x + w - cornerSize, y + cornerSize, cornerSize, 3*math.pi/2, 0)
-    love.graphics.arc('fill', x + cornerSize, y + h - cornerSize, cornerSize, math.pi/2, math.pi)
-    love.graphics.arc('fill', x + w - cornerSize, y + h - cornerSize, cornerSize, 0, math.pi/2)
+    love.graphics.arc('fill', x + cornerSize, y + cornerSize, cornerSize, math.pi, 3 * math.pi / 2)
+    love.graphics.arc('fill', x + w - cornerSize, y + cornerSize, cornerSize, 3 * math.pi / 2, 0)
+    love.graphics.arc('fill', x + cornerSize, y + h - cornerSize, cornerSize, math.pi / 2, math.pi)
+    love.graphics.arc('fill', x + w - cornerSize, y + h - cornerSize, cornerSize, 0, math.pi / 2)
 
     love.graphics.setColor(r, g, b, a)
 end
@@ -527,15 +510,18 @@ function Theme.drawBustChance(x, y, w, h, chance)
     love.graphics.setLineWidth(1)
 
     -- Label
-    Theme.setFont(14)
+    Theme.setFont(24)
     Theme.setColor('text_gold')
     love.graphics.printf('BUST CHANCE', x, y + 8, w, 'center')
 
     -- Percentage with color coding
     local pct = math.floor(chance * 100)
     local colorName = 'bust_green'
-    if pct >= 50 then colorName = 'bust_red'
-    elseif pct >= 25 then colorName = 'bust_yellow' end
+    if pct >= 50 then
+        colorName = 'bust_red'
+    elseif pct >= 25 then
+        colorName = 'bust_yellow'
+    end
 
     Theme.setColor(colorName)
     Theme.setFont(48, 'bold')
