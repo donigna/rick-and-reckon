@@ -59,6 +59,64 @@
   "rng": {
     "seededPerRun": true
   },
+  "ui": {
+    "screenShake": true,
+    "map": {
+      "virtualWidth": 1920,
+      "virtualHeight": 1080,
+      "headerHeight": 140,
+      "footerHeight": 140,
+      "marginTop": 100,
+      "marginBottom": 100,
+      "laneGap": 200,
+      "floorGap": 250,
+      "nodeRadius": 42,
+      "bossNodeRadius": 56,
+      "scrollSpeed": 600,
+      "wheelScrollSpeed": 300,
+      "dragThreshold": 6,
+      "autoCenterDuration": 0.5
+    }
+  },
+  "mapGen": {
+    "gridWidth": 5,
+    "gridHeight": 8,
+    "fixedFloors": {
+      "1": "fight",
+      "7": "rest",
+      "8": "boss"
+    },
+    "nodeWeights": {
+      "fight": 50,
+      "elite": 15,
+      "shop": 15,
+      "rest": 20
+    },
+    "constraints": {
+      "eliteMinFloor": 3,
+      "noConsecutiveTypes": [
+        "elite",
+        "shop",
+        "rest"
+      ],
+      "minFightsPerPath": 3,
+      "minReachableShop": 1,
+      "minReachableRest": 1,
+      "startPaths": 3,
+      "maxConnectionsPerNode": 2,
+      "allowAdjacentLanes": true,
+      "noCrossingLines": true
+    },
+    "eliteRewards": {
+      "coins": [
+        30,
+        45
+      ],
+      "relicChoices": 3,
+      "relicPool": "mvp",
+      "relicMustBeUnowned": true
+    }
+  },
   "simTargets": {
     "_doc": "Gate M1 v1.2. Replaces v1.1 targets (peak-at-16-19 and cautious-vs-greedy gap were invalid).",
     "playerTurnsPerFight": [

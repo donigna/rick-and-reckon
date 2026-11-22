@@ -1,59 +1,35 @@
 {
-  "_doc": "Linear map. Player picks exactly one option per floor.",
-  "floors": [
-    {
-      "floor": 1,
-      "options": [
-        "fight"
-      ]
-    },
-    {
-      "floor": 2,
-      "options": [
-        "fight",
-        "fight"
-      ]
-    },
-    {
-      "floor": 3,
-      "options": [
-        "fight",
-        "shop"
-      ]
-    },
-    {
-      "floor": 4,
-      "options": [
-        "fight",
-        "rest"
-      ]
-    },
-    {
-      "floor": 5,
-      "options": [
-        "fight",
-        "shop"
-      ]
-    },
-    {
-      "floor": 6,
-      "options": [
-        "fight",
-        "rest"
-      ]
-    },
-    {
-      "floor": 7,
-      "options": [
-        "shop",
-        "rest"
-      ]
-    },
-    {
-      "floor": 8,
-      "options": [
-        "boss"
-      ]
-    }
-  ]
+  "_doc": "Map generator parameters (v1.3). The actual floor layout is generated procedurally from run seed.",
+  "grid": {
+    "width": 5,
+    "height": 8
+  },
+  "fixedFloors": {
+    "1": "fight",
+    "7": "rest",
+    "8": "boss"
+  },
+  "nodeWeights": {
+    "fight": 50,
+    "elite": 15,
+    "shop": 15,
+    "rest": 20
+  },
+  "constraints": {
+    "eliteMinFloor": 3,
+    "noConsecutiveTypes": ["elite", "shop", "rest"],
+    "minFightsPerPath": 3,
+    "minReachableShop": 1,
+    "minReachableRest": 1,
+    "startPaths": 3,
+    "maxConnectionsPerNode": 2,
+    "allowAdjacentLanes": true,
+    "noCrossingLines": true
+  },
+  "eliteRewards": {
+    "coins": [30, 45],
+    "relicChoices": 3,
+    "relicPool": "mvp",
+    "relicMustBeUnowned": true
+  }
 }

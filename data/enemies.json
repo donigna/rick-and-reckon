@@ -1,5 +1,5 @@
 {
-  "_doc": "Patterns loop. Intent is shown before the player acts. Squeeze damage=3 is a v1.1 gap closed by this file (GDD said 'light damage'). Boss phase is evaluated when choosing the next intent; pattern index resets on phase change.",
+  "_doc": "Patterns loop. Intent is shown before the player acts. Squeeze damage=3 is a v1.1 gap closed by this file (GDD said 'light damage'). Boss phase is evaluated when choosing the next intent; pattern index resets on phase change. Elite enemies (pool 'elite') have ~1.5x HP and one special mechanic using existing Intents.",
   "enemies": [
     {
       "id": "rookie_gambler",
@@ -69,6 +69,41 @@
         {
           "type": "heavy_attack",
           "damage": 14
+        }
+      ]
+    },
+    {
+      "id": "high_roller",
+      "name": "High Roller",
+      "hp": 66,
+      "pool": "elite",
+      "pattern": [
+        {
+          "type": "heavy_attack",
+          "damage": 12
+        },
+        {
+          "type": "squeeze",
+          "damage": 5,
+          "bustLimitReduction": 2
+        }
+      ]
+    },
+    {
+      "id": "card_sharp",
+      "name": "Card Sharp",
+      "hp": 60,
+      "pool": "elite",
+      "pattern": [
+        {
+          "type": "attack",
+          "damage": 10
+        },
+        {
+          "type": "curse",
+          "damage": 0,
+          "addCard": "dud",
+          "count": 2
         }
       ]
     },

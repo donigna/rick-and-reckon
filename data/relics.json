@@ -4,6 +4,7 @@
     {
       "id": "lucky_seven",
       "name": "Lucky Seven",
+      "description": "Jika ada kartu bernilai 7 di meja saat Stand: +1 Mult.",
       "mvp": true,
       "hook": "onBeforeScore",
       "when": {
@@ -18,6 +19,7 @@
     {
       "id": "pair_power",
       "name": "Pair Power",
+      "description": "Jika ada minimal 1 pasang kartu dengan rank sama di meja: +15 Chips.",
       "mvp": true,
       "hook": "onBeforeScore",
       "when": {
@@ -33,6 +35,7 @@
     {
       "id": "underdog_badge",
       "name": "Underdog Badge",
+      "description": "Jika Stand dengan nilai <= 15 (bukan Perfect): Mult x2.5.",
       "mvp": true,
       "hook": "onBeforeScore",
       "when": {
@@ -48,6 +51,7 @@
     {
       "id": "safety_helmet",
       "name": "Safety Helmet",
+      "description": "1x per pertempuran: Batalkan Bust! Kartu penyebab Bust dibuang ke Discard dan giliran berlanjut.",
       "mvp": true,
       "hook": "onBust",
       "limit": {
@@ -63,6 +67,7 @@
     {
       "id": "extended_limit",
       "name": "Extended Limit",
+      "description": "Bust Limit naik jadi 23, namun Perfect Mult turun jadi x2.",
       "mvp": false,
       "hook": "passive",
       "effect": {
@@ -82,6 +87,7 @@
     {
       "id": "loaded_dice",
       "name": "Loaded Dice",
+      "description": "+2 Peek Charges per battle. Bisa 1x per turn memindahkan kartu yang di-Peek ke bawah Draw Pile.",
       "mvp": true,
       "hook": "passive",
       "effect": {
@@ -101,6 +107,7 @@
     {
       "id": "vip_pass",
       "name": "VIP Pass",
+      "description": "Diskon 50% untuk semua barang di Shop.",
       "mvp": false,
       "hook": "passive",
       "effect": {
@@ -111,6 +118,7 @@
     {
       "id": "vampiric_chip",
       "name": "Vampiric Chip",
+      "description": "Setiap kali mencapai Perfect 21: Pulihkan 5 HP.",
       "mvp": true,
       "hook": "onPerfect",
       "effect": {
