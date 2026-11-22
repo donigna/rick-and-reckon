@@ -104,9 +104,7 @@ function push:getCanvasTable(name)
 end
 
 function push:setShader(name, shader)
-  if not shader then
-    self:getCanvasTable("_render").shader = name
-  else
+  if shader then
     self:getCanvasTable(name).shader = shader
   end
 end
@@ -151,7 +149,9 @@ end
 
 function push:applyShaders(canvas, shaders)
   local _shader = love.graphics.getShader()
-  if #shaders <= 1 then
+  if #shaders == 0 then
+    love.graphics.draw(canvas)
+  elseif #shaders == 1 then
     love.graphics.setShader(shaders[1])
     love.graphics.draw(canvas)
   else
