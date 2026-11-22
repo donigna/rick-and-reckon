@@ -10,7 +10,6 @@ local Tooltip = require('ui.tooltip')
 local Theme = require('ui.theme')
 local TableBG = require('shaders.table_bg')
 local Layout = require('ui.layout')
-local Text = require('ui.text')
 
 function EliteReward.new(game)
     local self = setmetatable({}, EliteReward)
@@ -71,16 +70,15 @@ end
 
 function EliteReward:createButtons()
     self.buttons = {}
-    local L = Layout.RelicPick
-
-    for i, cardR in ipairs(L.cards) do
-        self.buttons[i] = Button.new('', cardR[1], cardR[2], cardR[3], cardR[4], function()
+    for i = 1, 3 do
+        local r = Layout.EliteReward.panelRect(i, 3)
+        self.buttons[i] = Button.new('', r.x, r.y, r.w, r.h, function()
             self.selectedIndex = i
         end)
     end
 
-    local cx = Layout.W / 2
-    self.buttons.confirm = Button.new('CLAIM RELIC', cx - 180, 620, 360, 64, function()
+    local cb = Layout.EliteReward.confirmBtn
+    self.buttons.confirm = Button.new('CLAIM RELIC', cb.x, cb.y, cb.w, cb.h, function()
         if self.selectedIndex then
             local chosen = self.relics[self.selectedIndex].id
             if self.game.run then
@@ -91,14 +89,9 @@ function EliteReward:createButtons()
             self.game:changeState('map')
         end
     end)
-    self.buttons.confirm.theme = {
-        bg = Theme.colors.green_dark,
-        bgHover = Theme.colors.green,
-        bgPressed = Theme.colors.green_light,
-        border = Theme.colors.green,
-        borderHover = Theme.colors.green_light,
-        text = Theme.colors.text_white
-    }
+    self.buttons.confirm.theme = {bg = Theme.colors.green_dark, bgHover = Theme.colors.green, bgPressed = Theme.colors.green_light,
+                                   border = Theme.colors.green, borderHover = Theme.colors.green_light,
+                                   text = Theme.colors.text_white}
     self.buttons.confirm.enabled = false
 end
 
@@ -132,56 +125,55 @@ end
 function EliteReward:draw()
     TableBG.draw()
 
-    local L = Layout.RelicPick
+    local L = Layout.EliteReward
 
-    Theme.setFont(Text.F.L, 'bold')
+    Theme.setFont(Layout.FS_LG, 'bold')
     Theme.setColor('text_gold')
-    love.graphics.printf('ELITE DEFEATED!', 0, L.titleY, Layout.W, 'center')
+    love.graphics.printf('ELITE DEFEATED!', L.title.x, L.title.y, L.title.w, 'center')
 
-    Theme.setFont(Text.F.M)
+    Theme.setFont(Layout.FS_MD)
     Theme.setColor('gold')
-    love.graphics.printf('+' .. self.coins .. ' Gold', 0, L.titleY + 64, Layout.W, 'center')
+    love.graphics.printf('+' .. self.coins .. ' Gold', L.coins.x, L.coins.y, L.coins.w, 'center')
 
-    Theme.setFont(Text.F.L, 'bold')
+    Theme.setFont(Layout.FS_LG, 'bold')
     Theme.setColor('text_gold')
-    love.graphics.printf('Choose a Relic:', 0, L.titleY + 120, Layout.W, 'center')
+    love.graphics.printf('Choose a Relic:', L.chooseLabel.x, L.chooseLabel.y, L.chooseLabel.w, 'center')
 
     for i, relic in ipairs(self.relics) do
-        local btn = self.buttons[i]
-        local x, y, w, h = btn.x, btn.y, btn.w, btn.h
+        local r = L.panelRect(i, 3)
         local def = relic.def
 
         -- Panel background
         if self.selectedIndex == i then
-            Theme.drawPanel(x, y, w, h, 15, 'bg_panel', 'gold')
-        elseif btn.hovered then
-            Theme.drawPanel(x, y, w, h, 15, 'bg_panel_light', 'border_gold')
+            Theme.drawPanel(r.x, r.y, r.w, r.h, Layout.R_XL, 'bg_panel', 'gold')
+        elseif self.buttons[i].hovered then
+            Theme.drawPanel(r.x, r.y, r.w, r.h, Layout.R_XL, 'bg_panel_light', 'border_gold')
         else
-            Theme.drawPanel(x, y, w, h, 15, 'bg_panel', 'border_light')
+            Theme.drawPanel(r.x, r.y, r.w, r.h, Layout.R_XL, 'bg_panel', 'border_light')
         end
 
         -- Relic icon
-        Theme.drawRelicIcon(def.id, x + w / 2, y + L.iconOffset.y, L.iconOffset.y * 1.5)
+        Theme.drawRelicIcon(def.id, r.x + r.w / 2, r.y + L.iconY, 84)
 
         -- Relic name
-        Theme.setFont(Text.F.M, 'bold')
+        Theme.setFont(Layout.FS_LG, 'bold')
         if self.selectedIndex == i then
             Theme.setColor('text_gold')
         else
             Theme.setColor('text_white')
         end
-        Text.drawInRect(def.name, { x, y + L.nameOffset.y, w, 40 }, Text.F.M, 'center')
+        love.graphics.printf(def.name, r.x, r.y + L.nameY, r.w, 'center')
 
         -- Relic description
-        Theme.setFont(Text.F.S)
+        Theme.setFont(Layout.FS_MD)
         Theme.setColor('text_muted')
-        Text.drawInRect(def.description or '', { x + L.descOffset.x, y + L.descOffset.y, w - 2 * L.descOffset.x, h - L.descOffset.y - 20 }, Text.F.S, 'center', nil, L.maxDescLines)
+        love.graphics.printf(def.description or '', r.x + 24, r.y + L.descY, r.w - 48, 'center')
 
         -- Selected indicator
         if self.selectedIndex == i then
-            Theme.setFont(Text.F.S, 'bold')
+            Theme.setFont(Layout.FS_MD, 'bold')
             Theme.setColor('gold')
-            love.graphics.printf('SELECTED', x, y + h - 50, w, 'center')
+            love.graphics.printf('SELECTED', r.x, r.y + L.selectedY, r.w, 'center')
         end
     end
 
@@ -189,7 +181,7 @@ function EliteReward:draw()
     self.tooltip:draw()
     self.floatText:draw()
 
-    Theme.setFont(Text.F.S)
+    Theme.setFont(12)
 end
 
 return EliteReward
