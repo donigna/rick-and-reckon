@@ -88,6 +88,8 @@ end
 function Menu:draw()
     TableBG.draw()
 
+    local L = Layout.Menu
+
     -- Title
     if not self.titleImageLoaded then
         self.titleImageLoaded = true
@@ -118,7 +120,7 @@ function Menu:draw()
     love.graphics.printf(self.subtitle, 0, L.logoY + 80, Layout.W, 'center')
 
     -- Version info
-    local V = Layout.Menu.version
+    local V = L.version
     Theme.setFont(Text.F.S)
     Theme.setColor('text_muted')
     love.graphics.print('v1.2', V[1], V[2])
