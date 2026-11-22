@@ -7,6 +7,8 @@ Menu.__index = Menu
 local Button = require('ui.button')
 local Theme = require('ui.theme')
 local TableBG = require('shaders.table_bg')
+local Layout = require('ui.layout')
+local Text = require('ui.text')
 
 function Menu.new(game)
     local self = setmetatable({}, Menu)
@@ -19,13 +21,12 @@ function Menu.new(game)
 end
 
 function Menu:createButtons()
-    local cx = 1920 / 2
-    local cy = 1080 / 2
-    local bw, bh = 350, 76
-    local gap = 24
-    local startY = cy + 120
+    local L = Layout.Menu
+    local cx = Layout.W / 2
+    local bw, bh = L.btn.w, L.btn.h
+    local gap = L.btnGap
 
-    self.buttons.start = Button.new('START RUN', cx - bw / 2, startY, bw, bh, function()
+    self.buttons.start = Button.new('START RUN', cx - bw / 2, L.btnStartY, bw, bh, function()
         self.game:startNewRun()
         self.game:changeState('relic_pick')
     end)
@@ -38,7 +39,7 @@ function Menu:createButtons()
         text = Theme.colors.text_white
     }
 
-    self.buttons.settings = Button.new('SETTINGS', cx - bw / 2, startY + bh + gap, bw, bh, function()
+    self.buttons.settings = Button.new('SETTINGS', cx - bw / 2, L.btnStartY + bh + gap, bw, bh, function()
         self.game:changeState('settings', 'menu')
     end)
     self.buttons.settings.theme = {
@@ -50,7 +51,7 @@ function Menu:createButtons()
         text = Theme.colors.text_white
     }
 
-    self.buttons.quit = Button.new('QUIT', cx - bw / 2, startY + (bh + gap) * 2, bw, bh, function()
+    self.buttons.quit = Button.new('QUIT', cx - bw / 2, L.btnStartY + (bh + gap) * 2, bw, bh, function()
         love.event.quit()
     end)
     self.buttons.quit.theme = {
@@ -97,36 +98,37 @@ function Menu:draw()
 
     if self.titleImage then
         local imgW, imgH = self.titleImage:getDimensions()
-        local targetW = 1080
+        local targetW = 800
         local scale = targetW / imgW
         local dw = imgW * scale
-        local dx = (1920 - dw) / 2
-        local dy = 80
+        local dx = (Layout.W - dw) / 2
+        local dy = L.logoY
 
         love.graphics.setColor(1, 1, 1, 1)
         love.graphics.draw(self.titleImage, dx, dy, 0, scale, scale)
     else
-        Theme.setFont(84, 'bold')
+        Theme.setFont(66, 'bold')
         Theme.setColor('text_gold')
-        love.graphics.printf(self.title, 0, 410, 1920, 'center')
+        love.graphics.printf(self.title, 0, L.logoY + 120, Layout.W, 'center')
     end
 
     -- Subtitle
-    Theme.setFont(27)
+    Theme.setFont(Text.F.M)
     Theme.setColor('text_light')
-    love.graphics.printf(self.subtitle, 0, 330, 1920, 'center')
+    love.graphics.printf(self.subtitle, 0, L.logoY + 80, Layout.W, 'center')
 
     -- Version info
-    Theme.setFont(24)
+    local V = Layout.Menu.version
+    Theme.setFont(Text.F.S)
     Theme.setColor('text_muted')
-    love.graphics.printf('v1.2 - Closeness Ramp + Enemy Scale', 0, 1005, 1920, 'center')
+    love.graphics.print('v1.2', V[1], V[2])
 
     -- Buttons
     for _, btn in pairs(self.buttons) do
         btn:draw()
     end
 
-    Theme.setFont(12)
+    Theme.setFont(Text.F.S)
 end
 
 return Menu
