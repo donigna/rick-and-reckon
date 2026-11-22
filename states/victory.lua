@@ -7,7 +7,6 @@ local Button = require('ui.button')
 local Theme = require('ui.theme')
 local TableBG = require('shaders.table_bg')
 local Layout = require('ui.layout')
-local Text = require('ui.text')
 
 function Victory.new(game)
     local self = setmetatable({}, Victory)
@@ -30,45 +29,22 @@ end
 
 function Victory:createButtons()
     self.buttons = {}
-    local L = Layout.Victory
 
-    self.buttons.mainMenu = Button.new('MAIN MENU', L.btnMenu[1], L.btnMenu[2], L.btnMenu[3], L.btnMenu[4], function()
+    local mb = Layout.EndScreen.menuBtnRect()
+    self.buttons.mainMenu = Button.new('MAIN MENU', mb.x, mb.y, mb.w, mb.h, function()
         self.game:changeState('menu')
     end)
-    self.buttons.mainMenu.theme = {
-        bg = Theme.colors.blue_dark,
-        bgHover = Theme.colors.blue,
-        bgPressed = Theme.colors.blue_light,
-        border = Theme.colors.blue,
-        borderHover = Theme.colors.blue_light,
-        text = Theme.colors.text_white
-    }
+    self.buttons.mainMenu.theme = {bg = Theme.colors.blue_dark, bgHover = Theme.colors.blue, bgPressed = Theme.colors.blue_light,
+                                    border = Theme.colors.blue, borderHover = Theme.colors.blue_light,
+                                    text = Theme.colors.text_white}
 
-    self.buttons.quit = Button.new('QUIT', L.btnNewRun[1], L.btnNewRun[2], L.btnNewRun[3], L.btnNewRun[4], function()
+    local qb = Layout.EndScreen.quitBtnRect()
+    self.buttons.quit = Button.new('QUIT', qb.x, qb.y, qb.w, qb.h, function()
         love.event.quit()
     end)
-    self.buttons.quit.theme = {
-        bg = Theme.colors.red_dark,
-        bgHover = Theme.colors.red,
-        bgPressed = Theme.colors.red_light,
-        border = Theme.colors.red,
-        borderHover = Theme.colors.red_light,
-        text = Theme.colors.text_white
-    }
-
-    -- New Run button
-    self.buttons.newRun = Button.new('NEW RUN', L.btnNewRun[1], L.btnNewRun[2], L.btnNewRun[3], L.btnNewRun[4], function()
-        self.game:startNewRun()
-        self.game:changeState('relic_pick')
-    end)
-    self.buttons.newRun.theme = {
-        bg = Theme.colors.green_dark,
-        bgHover = Theme.colors.green,
-        bgPressed = Theme.colors.green_light,
-        border = Theme.colors.green,
-        borderHover = Theme.colors.green_light,
-        text = Theme.colors.text_white
-    }
+    self.buttons.quit.theme = {bg = Theme.colors.red_dark, bgHover = Theme.colors.red, bgPressed = Theme.colors.red_light,
+                                border = Theme.colors.red, borderHover = Theme.colors.red_light,
+                                text = Theme.colors.text_white}
 end
 
 function Victory:update(dt)
@@ -91,21 +67,18 @@ end
 function Victory:draw()
     TableBG.draw()
 
-    local L = Layout.Victory
+    local L = Layout.EndScreen
 
-    -- Panel background
-    Theme.drawPanel(L.panel[1], L.panel[2], L.panel[3], L.panel[4], 12, 'bg_panel', 'border_gold')
-
-    Theme.setFont(72, 'bold')
+    Theme.setFont(Layout.FS_LG + 64, 'bold') -- 108
     Theme.setColor('text_gold')
-    love.graphics.printf('VICTORY!', L.panel[1], L.titleY, L.panel[3], 'center')
+    love.graphics.printf('VICTORY!', L.title.x, L.title.y, L.title.w, 'center')
 
-    Theme.setFont(Text.F.M)
+    Theme.setFont(Layout.FS_LG, 'bold') -- 44, was 36
     Theme.setColor('green_light')
-    love.graphics.printf('You have defeated THE HOUSE!', L.panel[1], L.titleY + 60, L.panel[3], 'center')
+    love.graphics.printf('You have defeated THE HOUSE!', L.subtitle.x, L.subtitle.y, L.subtitle.w, 'center')
 
     -- Run summary
-    Theme.setFont(Text.F.M)
+    Theme.setFont(Layout.FS_MD) -- 33, was 27
     Theme.setColor('text_white')
     local summary = {
         'Run Summary:',
@@ -125,21 +98,21 @@ function Victory:draw()
         'Seed: ' .. (self.game.runSeed or 'unknown')
     }
 
-    local y = L.line1Y
+    local y = L.summaryY
     for _, line in ipairs(summary) do
         if line == '' then
             y = y + 15
         else
-            love.graphics.printf(line, L.panel[1] + 40, y, L.panel[3] - 80, 'left')
-            y = y + L.lineGap
+            love.graphics.printf(line, L.summaryX, y, L.summaryW, 'left')
+            y = y + L.summaryLineH
         end
     end
 
     -- Deck details
-    Theme.setFont(Text.F.S)
+    Theme.setFont(Layout.FS_SM)
     Theme.setColor('text_muted')
-    love.graphics.printf('Final Deck:', L.panel[1] + 40, y + 10, L.panel[3] - 80, 'left')
-    y = y + 50
+    love.graphics.printf('Final Deck:', L.summaryX, y + L.deckLabelY, L.summaryW, 'left')
+    y = y + L.deckTextY
 
     local deckStr = ''
     for i, card in ipairs(self.game.player.deck) do
@@ -151,13 +124,13 @@ function Victory:draw()
         if i % 5 == 0 then deckStr = deckStr .. '\n' end
     end
     Theme.setColor('text_light')
-    Text.drawInRect(deckStr, { L.panel[1] + 40, y, L.panel[3] - 80, 200 }, Text.F.S, 'left')
+    love.graphics.printf(deckStr, L.summaryX, y, L.summaryW, 'left')
 
     for _, btn in pairs(self.buttons) do
         btn:draw()
     end
 
-    Theme.setFont(Text.F.S)
+    Theme.setFont(12)
 end
 
 return Victory
