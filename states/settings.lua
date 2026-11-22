@@ -253,6 +253,7 @@ function Settings:rebuildUI()
     self.buttons.crt = Button.new(crtText, cx - btnW / 2, crtY, btnW - 170, btnH, function()
         self.dropdownOpen = false
         local CRT = require('shaders.crt')
+        local push = require('lib.push')
         self.game.settings.crt = CRT.toggle()
         Settings.save(self.game.settings)
         push:setShader("_render", CRT.getShader())
