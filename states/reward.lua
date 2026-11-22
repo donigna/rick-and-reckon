@@ -11,6 +11,8 @@ local CardView = require('ui.card_view')
 local FloatText = require('ui.float_text')
 local Theme = require('ui.theme')
 local TableBG = require('shaders.table_bg')
+local Layout = require('ui.layout')
+local Text = require('ui.text')
 
 function Reward.new(game)
     local self = setmetatable({}, Reward)
@@ -66,14 +68,10 @@ end
 function Reward:createButtons()
     self.buttons = {}
     self.cardViews = {}
-    local bw, bh = 210, 72
-    local gap = 36
-    local startX = 1920 / 2 - (3 * (CardView.WIDTH + gap) - gap) / 2
-    local y = 710
+    local L = Layout.Reward
 
-    for i, card in ipairs(self.rewardCards) do
-        local x = startX + (i - 1) * (CardView.WIDTH + gap)
-        self.buttons[i] = Button.new('TAKE', x, y, bw, bh, function()
+    for i, btnR in ipairs(L.btnTake) do
+        self.buttons[i] = Button.new('TAKE', btnR[1], btnR[2], btnR[3], btnR[4], function()
             self:chooseCard(i)
         end)
         self.buttons[i].theme = {
@@ -86,8 +84,8 @@ function Reward:createButtons()
         }
     end
 
-    local skipX = 1920 / 2 - (bw + 100) / 2
-    self.skipButton = Button.new('SKIP (+10 GOLD)', skipX, y + bh + 40, bw + 100, bh, function()
+    local sR = L.btnSkip
+    self.skipButton = Button.new('SKIP (+10 GOLD)', sR[1], sR[2], sR[3], sR[4], function()
         self:skipReward()
     end)
     self.skipButton.theme = {
@@ -102,10 +100,9 @@ end
 
 function Reward:createCardViews()
     self.cardViews = {}
-    local startX = 1920 / 2 - (3 * (CardView.WIDTH + 36) - 36) / 2
-    local y = 370
-    for i, card in ipairs(self.rewardCards) do
-        local cv = CardView.new(card.def, startX + (i - 1) * (CardView.WIDTH + 36), y, 0, true)
+    local L = Layout.Reward
+    for i, cardR in ipairs(L.cards) do
+        local cv = CardView.new(self.rewardCards[i].def, cardR[1], cardR[2], 0, true, false, 'pick')
         table.insert(self.cardViews, cv)
     end
 end
@@ -118,7 +115,7 @@ function Reward:chooseCard(index)
         else
             table.insert(self.game.player.deck, card.instance)
         end
-        self.floatText:add('Obtained ' .. card.def.name, 1920 / 2, 330, Theme.colors.green_light, 1.5, 30)
+        self.floatText:add('Obtained ' .. card.def.name, Layout.W / 2, 330, Theme.colors.green_light, 1.5, 30)
     end
     self:nextFloor()
 end
@@ -131,12 +128,11 @@ function Reward:skipReward()
     else
         self.game.player.coins = self.game.player.coins + skipCoins
     end
-    self.floatText:add('+' .. skipCoins .. ' Gold', 1920 / 2, 330, Theme.colors.gold, 1.5, 30)
+    self.floatText:add('+' .. skipCoins .. ' Gold', Layout.W / 2, 330, Theme.colors.gold, 1.5, 30)
     self:nextFloor()
 end
 
 function Reward:nextFloor()
-    -- Map derives current floor from chosenPath; just return to map
     self.game:changeState('map')
 end
 
@@ -180,13 +176,15 @@ end
 function Reward:draw()
     TableBG.draw()
 
-    Theme.setFont(64, 'bold')
-    Theme.setColor('text_gold')
-    love.graphics.printf(self.message, 0, 90, 1920, 'center')
+    local L = Layout.Reward
 
-    Theme.setFont(24)
+    Theme.setFont(Text.F.L, 'bold')
+    Theme.setColor('text_gold')
+    love.graphics.printf(self.message, 0, L.titleY, Layout.W, 'center')
+
+    Theme.setFont(Text.F.M)
     Theme.setColor('text_muted')
-    love.graphics.printf('Rewards (pick 1)', 0, 310, 1920, 'center')
+    love.graphics.printf('Rewards (pick 1)', 0, L.subtitleY, Layout.W, 'center')
 
     for _, cv in ipairs(self.cardViews) do
         cv:draw()
@@ -197,12 +195,20 @@ function Reward:draw()
     end
     self.skipButton:draw()
 
-    Theme.setFont(32, 'bold')
+    -- Gold display
+    Theme.setFont(Text.F.L, 'bold')
     Theme.setColor('gold')
-    love.graphics.printf('Gold: ' .. self.game.player.coins, 0, 255, 1920, 'center')
+    love.graphics.printf('Gold: ' .. self.game.player.coins, L.gold[1], L.gold[2], L.gold[3], 'left')
+
+    -- Deck count
+    local dc = L.deckCount
+    Theme.setFont(Text.F.S)
+    Theme.setColor('text_muted')
+    love.graphics.printf('Deck: ' .. #self.game.player.deck, dc[1], dc[2], dc[3], 'right')
 
     self.tooltip:draw()
-    Theme.setFont(12)
+    self.floatText:draw()
+    Theme.setFont(Text.F.S)
 end
 
 return Reward
