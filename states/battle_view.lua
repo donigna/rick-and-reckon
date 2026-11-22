@@ -18,6 +18,8 @@ local ScreenShake = require('ui.screen_shake')
 local SFX = require('ui.sfx')
 local Theme = require('ui.theme')
 local TableBG = require('shaders.table_bg')
+local Layout = require('ui.layout')
+local Text = require('ui.text')
 
 function BattleView.new(game)
     local self = setmetatable({}, BattleView)
@@ -38,13 +40,11 @@ function BattleView.new(game)
 end
 
 function BattleView:createButtons()
-    local bw, bh = 210, 78
-    local gap = 24
-    local startX = 1920 - bw - 36
-    local y = 1080 - bh - 36
+    local L = Layout.Battle
 
     -- Hit button (green)
-    self.buttons.hit = Button.new('HIT', startX, y, bw, bh, function()
+    local hb = L.btnHit
+    self.buttons.hit = Button.new('HIT', hb[1], hb[2], hb[3], hb[4], function()
         if self.battle and self.battle:canHit() then self:doHit() end
     end, nil)
     self.buttons.hit.theme = {
@@ -58,7 +58,8 @@ function BattleView:createButtons()
     }
 
     -- Peek button (blue)
-    self.buttons.peek = Button.new('PEEK', startX - bw - gap, y, bw, bh, function()
+    local pb = L.btnPeek
+    self.buttons.peek = Button.new('PEEK', pb[1], pb[2], pb[3], pb[4], function()
         if self.battle and self.battle:canPeek() then self:doPeek() end
     end, nil)
     self.buttons.peek.theme = {
@@ -72,7 +73,8 @@ function BattleView:createButtons()
     }
 
     -- Stand button (gold)
-    self.buttons.stand = Button.new('STAND', startX - 2 * (bw + gap), y, bw, bh, function()
+    local sb = L.btnStand
+    self.buttons.stand = Button.new('STAND', sb[1], sb[2], sb[3], sb[4], function()
         if self.battle and self.battle:canStand() then self:doStand() end
     end, nil)
     self.buttons.stand.theme = {
@@ -86,7 +88,8 @@ function BattleView:createButtons()
     }
 
     -- Send to Bottom button (purple)
-    self.buttons.sendBottom = Button.new('SEND DOWN', startX - 3 * (bw + gap), y, bw, bh, function()
+    local sdb = L.btnSendDown
+    self.buttons.sendBottom = Button.new('SEND DOWN', sdb[1], sdb[2], sdb[3], sdb[4], function()
         if self.battle and self.battle.peeked and self.battle.relicSet['loaded_dice'] then
             self.battle:sendPeekToBottom()
             self:updateCardViews()
@@ -154,12 +157,22 @@ function BattleView:enter()
 end
 
 function BattleView:createBars()
-    self.playerBars.hp = Bar.new(36, 36, 300, 30, self.battle.player.maxHp, self.battle.player.hp, 'HP',
-        { 0.8, 0.2, 0.2, 1 })
-    self.playerBars.block = Bar.new(36, 110, 300, 24, 99, self.battle.player.block, 'Block', { 0.3, 0.6, 1, 1 })
+    local L = Layout.Battle
 
-    self.enemyBars.hp = Bar.new((1920 / 2) - (600 / 2), 375, 600, 42, self.battle.enemy.maxHp, self.battle.enemy.hp,
-        'Enemy HP',
+    -- Player HP bar
+    local hpBar = L.hudPlayerBar
+    self.playerBars.hp = Bar.new(hpBar[1], hpBar[2], hpBar[3], hpBar[4],
+        self.battle.player.maxHp, self.battle.player.hp, 'HP', { 0.8, 0.2, 0.2, 1 })
+
+    -- Player Block bar
+    local blockBar = L.hudPlayerBlock
+    self.playerBars.block = Bar.new(blockBar[1], blockBar[2], blockBar[3], blockBar[4],
+        99, self.battle.player.block, 'Block', { 0.3, 0.6, 1, 1 })
+
+    -- Enemy HP bar
+    local ehp = L.hudEnemyBar
+    self.enemyBars.hp = Bar.new(ehp[1], ehp[2], ehp[3], ehp[4],
+        self.battle.enemy.maxHp, self.battle.enemy.hp, 'Enemy HP',
         { 0.8, 0.3, 0.3, 1 }, 'center')
 end
 
@@ -171,10 +184,15 @@ end
 
 function BattleView:updateCardViews()
     self.cardViews = {}
-    local startX = 1920 / 2 - (#self.battle.table * (CardView.WIDTH + 12)) / 2
-    local y = 450
+    local L = Layout.Battle
+    local tableR = L.table
+    local cardW = Layout.Card.table.w
+    local cardH = Layout.Card.table.h
+    local gap = 12
+    local startX = tableR[1] + (tableR[3] - (#self.battle.table * (cardW + gap) - gap)) / 2
+    local y = tableR[2] + tableR[4] - cardH - 8 -- near bottom of table area
     for i, card in ipairs(self.battle.table) do
-        local cv = CardView.new(card.def, startX + (i - 1) * (CardView.WIDTH + 12), y, card.chipBonus, true)
+        local cv = CardView.new(card.def, startX + (i - 1) * (cardW + gap), y, card.chipBonus, true)
         table.insert(self.cardViews, cv)
     end
 end
@@ -183,13 +201,13 @@ function BattleView:doHit()
     local card, res = self.battle:hit()
     local totalValue = self.battle:getTotalValue()
     if res == 'busted' then
-        self.floatText:addScaled('BUST!', 1920 / 2, 525, { 1, 0.3, 0.3, 1 }, 2, 50)
+        self.floatText:addScaled('BUST!', Layout.W / 2, 525, { 1, 0.3, 0.3, 1 }, 2, 50)
         self.screenShake:shake(6, 0.25)
         self.sfx:play('bust')
     elseif res == 'bust_canceled' then
-        self.floatText:add('Safety Helmet saved you!', 1920 / 2, 525, { 1, 1, 0.2, 1 }, 2, 50)
+        self.floatText:add('Safety Helmet saved you!', Layout.W / 2, 525, { 1, 1, 0.2, 1 }, 2, 50)
     else
-        self.floatText:addScaled('Drew ' .. card.def.name, 1920 / 2, 525, { 0.3, 1, 0.5, 1 }, 1, 30)
+        self.floatText:addScaled('Drew ' .. card.def.name, Layout.W / 2, 525, { 0.3, 1, 0.5, 1 }, 1, 30)
         self.sfx:playDrawCard(totalValue)
     end
     self:updateCardViews()
@@ -198,7 +216,7 @@ end
 
 function BattleView:doPeek()
     local card = self.battle:peek()
-    self.floatText:add('Peeked: ' .. card.def.name, 1920 / 2, 525, { 0.3, 0.8, 1, 1 }, 1.5, 30)
+    self.floatText:add('Peeked: ' .. card.def.name, Layout.W / 2, 525, { 0.3, 0.8, 1, 1 }, 1.5, 30)
     self.buttons.sendBottom.enabled = self.battle.relicSet['loaded_dice'] and self.battle.peeked
 end
 
@@ -207,13 +225,13 @@ function BattleView:doStand()
     if score then
         self.showScoreBreakdown = true
         self.scoreLog = score.scoreLog or {}
-        self.floatText:addScaled('Dealt ' .. score.damage .. ' damage!', 1920 / 2, 525, { 1, 0.8, 0.2, 1 }, 2, 40)
+        self.floatText:addScaled('Dealt ' .. score.damage .. ' damage!', Layout.W / 2, 525, { 1, 0.8, 0.2, 1 }, 2, 40)
         self.sfx:playDamage(score.damage)
         if score.damage >= 40 then
             self.screenShake:shake(4, 0.2)
         end
         if score.perfect then
-            self.floatText:addScaled('PERFECT!', 1920 / 2, 450, { 1, 1, 0.2, 1 }, 2.5, 60)
+            self.floatText:addScaled('PERFECT!', Layout.W / 2, 450, { 1, 1, 0.2, 1 }, 2.5, 60)
             self.screenShake:shake(3, 0.15)
             self.sfx:play('perfect')
         end
@@ -249,7 +267,7 @@ function BattleView:update(dt)
         self.battle:executeEnemyTurn()
         local dmg = hpBefore - self.battle.player.hp
         if dmg > 0 then
-            self.floatText:addScaled('Enemy dealt ' .. dmg .. ' damage', 1920 / 2, 525, { 1, 0.3, 0.3, 1 }, 1.5, 30)
+            self.floatText:addScaled('Enemy dealt ' .. dmg .. ' damage', Layout.W / 2, 525, { 1, 0.3, 0.3, 1 }, 1.5, 30)
             self.sfx:play('player_hit')
             if dmg >= 10 then
                 self.screenShake:shake(4, 0.2)
@@ -258,7 +276,7 @@ function BattleView:update(dt)
         self:updateBars()
 
         if self.battle.state == 'lost' then
-            self.floatText:addScaled('DEFEATED', 1920 / 2, 450, { 1, 0.2, 0.2, 1 }, 3, 80)
+            self.floatText:addScaled('DEFEATED', Layout.W / 2, 450, { 1, 0.2, 0.2, 1 }, 3, 80)
             self.screenShake:shake(8, 0.4)
             self.game:changeState('game_over')
         end
@@ -267,7 +285,7 @@ function BattleView:update(dt)
     -- Handle win (can happen on player turn from stand, or enemy turn)
     if self.battle.state == 'won' and not self.victoryShown then
         self.victoryShown = true
-        self.floatText:addScaled('VICTORY!', 1920 / 2, 450, { 0.3, 1, 0.4, 1 }, 3, 80)
+        self.floatText:addScaled('VICTORY!', Layout.W / 2, 450, { 0.3, 1, 0.4, 1 }, 3, 80)
         if self.game.pendingBattleType == 'boss' then
             self.game:changeState('victory')
         else
@@ -324,129 +342,172 @@ function BattleView:draw()
     love.graphics.push()
     self.screenShake:apply()
 
-    -- ===== TABLE AREA (Center) =====
-    local tableX, tableY, tableW, tableH = 150, 330, 1620, 420
-    Theme.drawTableBackground(tableX, tableY, tableW, tableH)
+    local L = Layout.Battle
+    local W, H = Layout.W, Layout.H
 
-    -- ===== ENEMY AREA (Top) =====
-    Theme.drawPanel(0, 0, 1920, 300, 0, 'bg_panel', 'border_dark')
+    -- ===== RELIC DISPLAY (Left side) =====
+    local relicR = L.relics
+    Theme.setFont(Text.F.M)
+    Theme.setColor('text_gold')
+    love.graphics.print('RELICS', relicR[1], relicR[2] - 28)
 
-    -- Intent display with icon
+    for i, relicId in ipairs(self.game.startingRelics) do
+        local ry = relicR[2] + (i - 1) * 80
+        Theme.drawPanel(relicR[1], ry, Layout.Relic.icon.w, Layout.Relic.icon.h, 9, 'bg_panel', 'border_light')
+        Theme.drawRelicIcon(relicId, relicR[1] + Layout.Relic.icon.w / 2, ry + Layout.Relic.icon.h / 2, 54)
+
+        -- Relic name on hover
+        local mx, my = self.game.mouseX, self.game.mouseY
+        if mx and my and mx >= relicR[1] and mx <= relicR[1] + Layout.Relic.icon.w and my >= ry and my <= ry + Layout.Relic.icon.h then
+            local data = DataLoader.get()
+            local def = data.relicsById[relicId]
+            if def then
+                Theme.setFont(Text.F.S)
+                Theme.setColor('text_light')
+                love.graphics.print(def.name, relicR[1] + Layout.Relic.icon.w + 8, ry + 4)
+                Theme.setColor('text_muted')
+                -- Use Text.wrap for tooltip-like display
+                local lines = Text.wrap(def.description or '', 300, Text.F.S)
+                for j, line in ipairs(lines) do
+                    love.graphics.print(line, relicR[1] + Layout.Relic.icon.w + 8, ry + 24 + (j - 1) * 18)
+                end
+            end
+        end
+    end
+
+    -- ===== HUD PANELS (Top) =====
+    -- Player HUD
+    local hpR = L.hudPlayer
+    Theme.drawPanel(hpR[1], hpR[2], hpR[3], hpR[4], 12, 'bg_panel', 'border_dark')
+    Theme.setFont(Text.F.M)
+    Theme.setColor('text_gold')
+    love.graphics.print('PLAYER', hpR[1] + 8, hpR[2] + 4)
+    self.playerBars.hp:draw()
+    self.playerBars.block:draw()
+
+    -- Peek charges
+    Theme.setFont(Text.F.L)
+    Theme.setColor('text_gold')
+    love.graphics.print('PEEK:', hpR[1] + 8, hpR[2] + hpR[4] - 40)
+    Theme.setFont(Text.F.L, 'bold')
+    Theme.setColor('blue_light')
+    love.graphics.print(self.battle.peekCharges, hpR[1] + 80, hpR[2] + hpR[4] - 40)
+
+    -- Center HUD (Floor / Gold)
+    local cR = L.hudCenter
+    Theme.drawPanel(cR[1], cR[2], cR[3], cR[4], 12, 'bg_panel', 'border_dark')
+    Theme.setFont(Text.F.L)
+    Theme.setColor('text_gold')
+    love.graphics.printf('FLOOR ' .. (self.game.currentFloor or 1), cR[1], cR[2] + 4, cR[3], 'center')
+    Theme.setFont(Text.F.M)
+    Theme.setColor('text_light')
+    love.graphics.printf('GOLD: ' .. (self.game.player.coins or 0), cR[1], cR[2] + 48, cR[3], 'center')
+
+    -- Enemy HUD
+    local eR = L.hudEnemy
+    Theme.drawPanel(eR[1], eR[2], eR[3], eR[4], 12, 'bg_panel', 'border_dark')
+
+    -- Intent display
     local intent = self.battle.enemy.intent
     if intent then
-        local intentX = 1920 / 2 - (285 * 0.5)
-        local intentY = 45
-        Theme.drawPanel(intentX, intentY - 15, 285, 240, 12, 'bg_dark', 'border_gold')
+        local ii = L.intentIcon
+        local it = L.intentText
+        Theme.drawPanel(L.intent[1], L.intent[2], L.intent[3], L.intent[4], 12, 'bg_dark', 'border_gold')
 
-        -- Intent label
-        Theme.setFont(32)
+        Theme.setFont(Text.F.M)
         Theme.setColor('text_gold')
-        love.graphics.printf('INTENT', intentX + 20, intentY, 255, 'center')
+        love.graphics.printf('INTENT', L.intent[1], L.intent[2] + 8, L.intent[3], 'center')
 
-        -- Intent icon
-        Theme.drawIntentIcon(intent.type, intent.damage, intentX + (285 / 2), intentY + 100, 72)
+        Theme.drawIntentIcon(intent.type, intent.damage, ii[1] + ii[3] / 2, ii[2] + ii[4] / 2, 48)
 
-        -- Intent description
-        Theme.setFont(24)
-        Theme.setColor('text_muted')
         local desc = {
             attack = 'Deals damage',
             heavy_attack = 'Heavy damage!',
             squeeze = 'Reduces Bust Limit by 2',
             curse = 'Adds Dud to draw pile'
         }
-        love.graphics.printf(desc[intent.type] or '', intentX + 20, intentY + 180, 255, 'center')
+        Theme.setFont(Text.F.S)
+        Theme.setColor('text_muted')
+        love.graphics.printf(desc[intent.type] or '', it[1], it[2], it[3], 'center')
     end
 
-    Theme.setFont(32)
     self.enemyBars.hp:draw()
 
-    -- ===== RELIC DISPLAY (Left side) =====
-    local relicX = 36
-    local relicY = 330
-    Theme.setFont(21)
-    Theme.setColor('text_gold')
-    love.graphics.print('RELICS', relicX, relicY - 36)
+    -- ===== TABLE AREA =====
+    local tR = L.table
+    Theme.drawTableBackground(tR[1], tR[2], tR[3], tR[4])
 
-    for i, relicId in ipairs(self.game.startingRelics) do
-        local ry = relicY + (i - 1) * 75
-        Theme.drawPanel(relicX, ry, 72, 72, 9, 'bg_panel', 'border_light')
-        Theme.drawRelicIcon(relicId, relicX + 36, ry + 36, 54)
-
-        -- Relic name on hover (tooltip handles details)
-        local mx, my = self.game.mouseX, self.game.mouseY
-        if mx and my and mx >= relicX and mx <= relicX + 72 and my >= ry and my <= ry + 72 then
-            local data = DataLoader.get()
-            local def = data.relicsById[relicId]
-            if def then
-                Theme.setFont(16)
-                Theme.setColor('text_light')
-                love.graphics.print(def.name, relicX + 82, ry + 12)
-                Theme.setColor('text_muted')
-                love.graphics.printf(def.description or '', relicX + 82, ry + 33, 300, 'left')
-            end
-        end
-    end
+    -- Table label
+    Theme.setFont(Text.F.S)
+    Theme.setColor('text_muted')
+    love.graphics.print('TABLE', tR[1] + 8, tR[2] - 24)
 
     -- Draw pile indicator (left)
     local drawCount = #self.battle.deck.drawPile
-    local discardCount = #self.battle.deck.discardPile
-    Theme.drawPanel(tableX + 30, tableY + tableH / 2 - 60, 120, 120, 12, 'bg_panel', 'border_light')
-    Theme.setFont(36, 'bold')
+    local dpR = L.drawPile
+    Theme.drawPanel(dpR[1], dpR[2], dpR[3], dpR[4], 12, 'bg_panel', 'border_light')
+    Theme.setFont(Text.F.M)
     Theme.setColor('text_gold')
-    love.graphics.printf('DRAW', tableX + 30, tableY + tableH / 2 - 45, 120, 'center')
-    Theme.setFont(48, 'bold')
+    love.graphics.printf('DRAW', dpR[1], dpR[2] + 12, dpR[3], 'center')
+    Theme.setFont(Text.F.L, 'bold')
     Theme.setColor('text_white')
-    love.graphics.printf(tostring(drawCount), tableX + 30, tableY + tableH / 2 + 7, 120, 'center')
+    love.graphics.printf(tostring(drawCount), dpR[1], dpR[2] + 50, dpR[3], 'center')
 
     -- Discard pile indicator (right)
-    Theme.drawPanel(tableX + tableW - 150, tableY + tableH / 2 - 60, 120, 120, 12, 'bg_panel', 'border_light')
-    Theme.setFont(36, 'bold')
+    local discardCount = #self.battle.deck.discardPile
+    local dcR = L.discard
+    Theme.drawPanel(dcR[1], dcR[2], dcR[3], dcR[4], 12, 'bg_panel', 'border_light')
+    Theme.setFont(Text.F.M)
     Theme.setColor('text_gold')
-    love.graphics.printf('DISCARD', tableX + tableW - 150, tableY + tableH / 2 - 45, 120, 'center')
-    Theme.setFont(48, 'bold')
+    love.graphics.printf('DISCARD', dcR[1], dcR[2] + 12, dcR[3], 'center')
+    Theme.setFont(Text.F.L, 'bold')
     Theme.setColor('text_white')
-    love.graphics.printf(tostring(discardCount), tableX + tableW - 150, tableY + tableH / 2 + 7, 120, 'center')
-
-    -- Table label
-    Theme.setFont(21)
-    Theme.setColor('text_muted')
-    love.graphics.print('TABLE', tableX + 30, tableY - 30)
+    love.graphics.printf(tostring(discardCount), dcR[1], dcR[2] + 50, dcR[3], 'center')
 
     -- Table cards
     for _, cv in ipairs(self.cardViews) do
         cv:draw()
     end
 
-    -- Total Value display on table
+    -- Total Value display on table (below table)
     local totalValue = self.battle:getTotalValue()
     local bustChance = self.battle:getBustChance()
     local isBusted = totalValue > self.battle.bustLimit
 
-    -- ===== PLAYER AREA (Bottom) =====
-    Theme.drawPanel(0, 780, 1920, 300, 0, 'bg_panel', 'border_dark')
-
-    -- Player name and HP
-    Theme.setFont(36, 'bold')
+    local scoreR = L.score
+    Theme.drawPanel(scoreR[1], scoreR[2], scoreR[3], scoreR[4], 12, 'bg_dark',
+        isBusted and 'bust_red' or 'border_gold')
+    Theme.setFont(Text.F.S)
     Theme.setColor('text_gold')
-    love.graphics.print('PLAYER', 36, 784)
-    Theme.setFont(32)
-    Theme.setColor('text_light')
-    love.graphics.print('HP: ' .. self.battle.player.hp .. ' / ' .. self.battle.player.maxHp, 36, 822)
-
-    self.playerBars.hp:draw()
-    self.playerBars.block:draw()
-
-    -- Peek charges
-    Theme.setFont(36)
-    Theme.setColor('text_gold')
-    love.graphics.print('PEEK:', 36, 885)
-    Theme.setFont(36, 'bold')
-    Theme.setColor('blue_light')
-    love.graphics.print(self.battle.peekCharges, 120, 885)
+    love.graphics.printf('TOTAL VALUE', scoreR[1], scoreR[2] + 4, scoreR[3], 'center')
+    Theme.setFont(Text.F.L, 'bold')
+    if isBusted then
+        Theme.setColor('bust_red')
+    elseif totalValue == 21 then
+        Theme.setColor('gold')
+    else
+        Theme.setColor('text_white')
+    end
+    love.graphics.printf(totalValue .. ' / ' .. self.battle.bustLimit, scoreR[1], scoreR[2] + 32, scoreR[3], 'center')
 
     -- ===== BUST CHANCE PANEL (Right side) =====
-    Theme.drawBustChance(1590, 795, 300, 165, bustChance)
+    local bR = L.bust
+    Theme.drawBustChance(bR[1], bR[2], bR[3], bR[4], bustChance)
+
+    -- Log
+    local logR = L.log
+    if #self.battle.log > 0 then
+        Theme.setFont(Text.F.S)
+        Theme.setColor('text_muted')
+        love.graphics.print('LOG', logR[1], logR[2] - 20)
+        Theme.setFont(Text.F.S)
+        Theme.setColor('text_light')
+        local start = math.max(1, #self.battle.log - L.logMaxLines + 1)
+        for i = start, #self.battle.log do
+            local ly = logR[2] + (i - start) * L.logLineH
+            love.graphics.print(self.battle.log[i], logR[1], ly)
+        end
+    end
 
     -- ===== SCORE BREAKDOWN (on stand) =====
     if self.showScoreBreakdown and #self.scoreLog > 0 then
@@ -458,53 +519,38 @@ function BattleView:draw()
         btn:draw()
     end
 
-    Theme.drawPanel(tableX + tableW / 2 - 150, tableY + tableH + 45, 300, 75, 12, 'bg_dark',
-        isBusted and 'red' or 'border_gold')
-    Theme.setFont(21)
-    Theme.setColor('text_gold')
-    love.graphics.printf('TOTAL VALUE', tableX + tableW / 2 - 150, tableY + tableH + 52, 300, 'center')
-    Theme.setFont(36, 'bold')
-    if isBusted then
-        Theme.setColor('bust_red')
-    elseif totalValue == 21 then
-        Theme.setColor('gold')
-    else
-        Theme.setColor('text_white')
-    end
-    love.graphics.printf(totalValue .. ' / ' .. self.battle.bustLimit, tableX + tableW / 2 - 150, tableY + tableH + 78,
-        300, 'center')
-
     self.floatText:draw()
 
     -- ===== GAME STATE MESSAGES =====
     if self.battle.state == 'won' then
         if self.game.pendingBattleType == 'boss' then
             Theme.setColor('shadow', 0.7)
-            love.graphics.rectangle('fill', 0, 0, 1920, 1080)
+            love.graphics.rectangle('fill', 0, 0, W, H)
             Theme.setColor('green_light')
-            Theme.setFont(108, 'bold')
-            love.graphics.printf('VICTORY!', 0, 420, 1920, 'center')
-            Theme.setFont(30)
+            Theme.setFont(88, 'bold')
+            love.graphics.printf('VICTORY!', 0, H / 2 - 60, W, 'center')
+            Theme.setFont(Text.F.M)
             Theme.setColor('text_light')
-            love.graphics.printf('Press ESC for menu', 0, 540, 1920, 'center')
+            love.graphics.printf('Press ESC for menu', 0, H / 2 + 40, W, 'center')
         end
     elseif self.battle.state == 'lost' then
         Theme.setColor('shadow', 0.7)
-        love.graphics.rectangle('fill', 0, 0, 1920, 1080)
+        love.graphics.rectangle('fill', 0, 0, W, H)
         Theme.setColor('red_light')
-        Theme.setFont(108, 'bold')
-        love.graphics.printf('DEFEATED', 0, 420, 1920, 'center')
-        Theme.setFont(30)
+        Theme.setFont(88, 'bold')
+        love.graphics.printf('DEFEATED', 0, H / 2 - 60, W, 'center')
+        Theme.setFont(Text.F.M)
         Theme.setColor('text_light')
-        love.graphics.printf('Press ESC for menu', 0, 540, 1920, 'center')
+        love.graphics.printf('Press ESC for menu', 0, H / 2 + 40, W, 'center')
     end
 
     love.graphics.pop()
-    Theme.setFont(12)
+    Theme.setFont(Text.F.S)
 end
 
 function BattleView:drawScoreBreakdown()
-    local x = 1920 - 480
+    local W, H = Layout.W, Layout.H
+    local x = W - 480
     local y = 120
     local w = 450
 
@@ -513,7 +559,7 @@ function BattleView:drawScoreBreakdown()
     Theme.setColor('blue_light')
     love.graphics.rectangle('line', x, y, w, 600, 12, 12)
 
-    Theme.setFont(27, 'bold')
+    Theme.setFont(Text.F.M, 'bold')
     Theme.setColor('text_gold')
     love.graphics.printf('Score Breakdown', x, y + 18, w, 'center')
 
@@ -523,7 +569,7 @@ function BattleView:drawScoreBreakdown()
 
     for i, entry in ipairs(self.scoreLog) do
         local ey = y + 60 + (i - 1) * 33
-        Theme.setFont(22)
+        Theme.setFont(Text.F.S)
         Theme.setColor('text_light')
         local sign = entry.amount >= 0 and '+' or ''
         love.graphics.print(entry.source .. ': ' .. entry.kind .. ' ' .. sign .. entry.amount, x + 24, ey)
@@ -539,7 +585,7 @@ function BattleView:drawScoreBreakdown()
 
     local ey = y + 60 + #self.scoreLog * 33 + 24
     Theme.setColor('green_light')
-    Theme.setFont(24, 'bold')
+    Theme.setFont(Text.F.M, 'bold')
     love.graphics.printf('Chips: ' .. totalChips, x + 24, ey, w - 48, 'left')
     ey = ey + 33
     Theme.setColor('orange_light')
