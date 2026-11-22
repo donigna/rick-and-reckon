@@ -210,7 +210,15 @@ function push:finish(shader)
     local shader = shader or _render.shader
     love.graphics.push()
     love.graphics.scale(self._SCALE.x, self._SCALE.y)
-    self:applyShaders(_render.canvas, type(shader) == "table" and shader or { shader })
+    local shaderTable = {}
+    if shader then
+        if type(shader) == "table" then
+            shaderTable = shader
+        else
+            shaderTable = { shader }
+        end
+    end
+    self:applyShaders(_render.canvas, shaderTable)
     love.graphics.pop()
 
     --clear canvas
