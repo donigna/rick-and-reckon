@@ -172,8 +172,8 @@ function Settings:rebuildUI()
     local Layout = require('ui.layout')
 
     self.buttons = {}
-    local L = Layout.Settings
-    local cx = Layout.W / 2
+    local cx = Layout.CENTER_X
+    local cy = Layout.CENTER_Y
     local current = self.game.settings or Settings.DEFAULT
 
     local desktopW, desktopH = 1920, 1080
@@ -182,14 +182,15 @@ function Settings:rebuildUI()
     end
     self.availablePresets = Settings.filterPresets(desktopW, desktopH)
 
-    local btnW, btnH = L.panel[3], 64
-    local gapY = 24
-    local startY = L.panel[2] + 24
+    local btnW, btnH = Layout.Settings.btnW, Layout.Settings.btnH
+    local gapY = Layout.Settings.gapY
+    local startY = Layout.Settings.startY
 
     -- Dropdown trigger button (Resolution)
-    local arrow = self.dropdownOpen and " ▲" or " ▼"
+    local arrow = self.dropdownOpen and " \226\134\134" or " \226\135\134"
     local resText = "RESOLUTION: " .. current.width .. "x" .. current.height .. arrow
-    self.buttons.resolutionDropdown = Button.new(resText, cx - btnW / 2, startY, btnW, btnH, function()
+    local dr = Layout.Settings.dropdownRect()
+    self.buttons.resolutionDropdown = Button.new(resText, dr.x, dr.y, dr.w, dr.h, function()
         self.dropdownOpen = not self.dropdownOpen
         self:rebuildUI()
     end)
@@ -202,39 +203,26 @@ function Settings:rebuildUI()
         text = self.dropdownOpen and Theme.colors.text_gold or Theme.colors.text_light
     }
 
-    self.dropdownBounds = {
-        x = cx - btnW / 2,
-        y = startY,
-        w = btnW,
-        h = btnH
-    }
+    self.dropdownBounds = { x = dr.x, y = dr.y, w = dr.w, h = dr.h }
 
     -- Build CRT slider bounds for hit-testing (computed same as draw)
     local crtEnabled2 = (current.crt ~= false)
     self.sliderBounds = {}
     if crtEnabled2 then
-        local fsY2 = startY + btnH + gapY + 40
-        local crtY2 = fsY2 + btnH + gapY
-        local sliderStartY = crtY2 + btnH + 16
-        local sliderW = btnW
-        local sliderX = cx - sliderW / 2
-        local rowH = 68
-        for i, p in ipairs(Settings.CRT_PARAMS) do
+        for i = 1, #Settings.CRT_PARAMS do
+            local r = Layout.Settings.sliderRect(i)
             self.sliderBounds[i] = {
-                key = p.key,
-                x = sliderX,
-                y = sliderStartY + (i - 1) * rowH,
-                w = sliderW,
-                h = rowH,
-                param = p
+                key = Settings.CRT_PARAMS[i].key,
+                x = r.x, y = r.y, w = r.w, h = r.h,
+                param = Settings.CRT_PARAMS[i]
             }
         end
     end
 
     -- Fullscreen toggle button
-    local fsY = startY + btnH + gapY
+    local fsr = Layout.Settings.fullscreenRect()
     local fsText = "FULLSCREEN: " .. (current.fullscreen and "ON" or "OFF")
-    self.buttons.fullscreen = Button.new(fsText, cx - btnW / 2, fsY, btnW, btnH, function()
+    self.buttons.fullscreen = Button.new(fsText, fsr.x, fsr.y, fsr.w, fsr.h, function()
         self.dropdownOpen = false
         self.game:toggleFullscreen()
     end)
@@ -248,10 +236,10 @@ function Settings:rebuildUI()
     }
 
     -- CRT Shader toggle button
-    local crtY = fsY + btnH + gapY
+    local cr = Layout.Settings.crtRect()
     local crtEnabled = (current.crt ~= false)
     local crtText = "CRT FILTER: " .. (crtEnabled and "ON" or "OFF")
-    self.buttons.crt = Button.new(crtText, cx - btnW / 2, crtY, btnW - 170, btnH, function()
+    self.buttons.crt = Button.new(crtText, cr.x, cr.y, cr.w, cr.h, function()
         self.dropdownOpen = false
         local CRT = require('shaders.crt')
         self.game.settings.crt = CRT.toggle()
@@ -269,8 +257,8 @@ function Settings:rebuildUI()
 
     -- CRT Reset button (restore defaults)
     if crtEnabled then
-        local resetBtnW = 160
-        self.buttons.crt_reset = Button.new("RESET CRT", cx + btnW / 2 - resetBtnW, crtY, resetBtnW, btnH, function()
+        local rcr = Layout.Settings.crtResetRect()
+        self.buttons.crt_reset = Button.new("RESET CRT", rcr.x, rcr.y, rcr.w, rcr.h, function()
             local CRT = require('shaders.crt')
             CRT.params.warp = 0.25
             CRT.params.scanline = 0.18
@@ -289,8 +277,8 @@ function Settings:rebuildUI()
     end
 
     -- Back button
-    local backY = L.btnBack[2]
-    self.buttons.back = Button.new("BACK", L.btnBack[1], backY, L.btnBack[3], L.btnBack[4], function()
+    local br = Layout.Settings.backRect(crtEnabled)
+    self.buttons.back = Button.new("BACK", br.x, br.y, br.w, br.h, function()
         self.dropdownOpen = false
         self.game:changeState(self.fromState or 'menu')
     end)
@@ -377,8 +365,7 @@ function Settings:mousepressed(x, y, button)
                         startX = x,
                         startVal = CRT.params[p.key],
                         x = sb.x + 4,
-                        w =
-                            sb.w - 8
+                        w = sb.w - 8
                     }
                     return
                 end
@@ -441,23 +428,18 @@ end
 function Settings:draw()
     local Theme = require('ui.theme')
     local Layout = require('ui.layout')
-    local Text = require('ui.text')
 
     love.graphics.clear(Theme.colors.bg_dark)
-    Theme.drawTableBackground(0, 0, Layout.W, Layout.H)
-
-    -- Panel background
-    local L = Layout.Settings
-    Theme.drawPanel(L.panel[1], L.panel[2], L.panel[3], L.panel[4], 12, 'bg_panel', 'border_dark')
+    Theme.drawTableBackground(0, 0, Layout.VIRTUAL_W, Layout.VIRTUAL_H)
 
     -- Title
-    Theme.setFont(Text.F.L, 'bold')
+    Theme.setFont(Layout.FS_LG, 'bold')
     Theme.setColor('text_gold')
-    love.graphics.printf("SETTINGS", L.panel[1], L.panel[2] + 20, L.panel[3], 'center')
+    love.graphics.printf("SETTINGS", Layout.Settings.title.x, Layout.Settings.title.y, Layout.Settings.title.w, 'center')
 
-    Theme.setFont(Text.F.M)
+    Theme.setFont(Layout.FS_MD)
     Theme.setColor('text_muted')
-    love.graphics.printf("Configure Display, Resolution & Retro CRT Filter (F11: Fullscreen | F2: CRT)", L.panel[1], L.panel[2] + 80, L.panel[3], 'center')
+    love.graphics.printf("Configure Display, Resolution & Retro CRT Filter (F11: Fullscreen | F2: CRT)", Layout.Settings.subtitle.x, Layout.Settings.subtitle.y, Layout.Settings.subtitle.w, 'center')
 
     -- Draw base buttons
     for _, btn in pairs(self.buttons) do
@@ -471,7 +453,7 @@ function Settings:draw()
         local mx, my = self.game.mouseX, self.game.mouseY
 
         -- Section label
-        Theme.setFont(Text.F.M, 'bold')
+        Theme.setFont(Layout.FS_LG, 'bold')
         Theme.setColor('text_gold')
         if #self.sliderBounds > 0 then
             local sb0 = self.sliderBounds[1]
@@ -500,7 +482,7 @@ function Settings:draw()
             end
 
             -- Label + value
-            Theme.setFont(Text.F.S)
+            Theme.setFont(Layout.FS_MD)
             Theme.setColor('text_light')
             love.graphics.printf(p.label, sb.x + 8, sb.y + 8, sb.w / 2 - 8, 'left')
             Theme.setColor(isDragging and 'text_gold' or 'text_white')
@@ -568,10 +550,10 @@ function Settings:draw()
             end
 
             -- Item Text
-            Theme.setFont(Text.F.S)
+            Theme.setFont(Layout.FS_MD)
             if isCurrent then
                 Theme.setColor('text_gold')
-                love.graphics.printf(p.label .. "  [x]", b.x + 20, iy + 14, b.w - 40, 'center')
+                love.graphics.printf(p.label .. "  \226\156\147", b.x + 20, iy + 14, b.w - 40, 'center')
             elseif isHovered then
                 Theme.setColor('text_white')
                 love.graphics.printf(p.label, b.x + 20, iy + 14, b.w - 40, 'center')
