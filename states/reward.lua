@@ -12,7 +12,6 @@ local FloatText = require('ui.float_text')
 local Theme = require('ui.theme')
 local TableBG = require('shaders.table_bg')
 local Layout = require('ui.layout')
-local Text = require('ui.text')
 
 function Reward.new(game)
     local self = setmetatable({}, Reward)
@@ -68,10 +67,12 @@ end
 function Reward:createButtons()
     self.buttons = {}
     self.cardViews = {}
-    local L = Layout.Reward
+    local bw, bh = Layout.Reward.btnW, Layout.Reward.btnH
+    local y = Layout.Reward.btnY
 
-    for i, btnR in ipairs(L.btnTake) do
-        self.buttons[i] = Button.new('TAKE', btnR[1], btnR[2], btnR[3], btnR[4], function()
+    for i = 1, 3 do
+        local r = Layout.Reward.takeBtnRect(i, 3)
+        self.buttons[i] = Button.new('TAKE', r.x, r.y, r.w, r.h, function()
             self:chooseCard(i)
         end)
         self.buttons[i].theme = {
@@ -84,8 +85,8 @@ function Reward:createButtons()
         }
     end
 
-    local sR = L.btnSkip
-    self.skipButton = Button.new('SKIP (+10 GOLD)', sR[1], sR[2], sR[3], sR[4], function()
+    local sr = Layout.Reward.skipBtnRect()
+    self.skipButton = Button.new('SKIP (+10 GOLD)', sr.x, sr.y, sr.w, sr.h, function()
         self:skipReward()
     end)
     self.skipButton.theme = {
@@ -100,9 +101,9 @@ end
 
 function Reward:createCardViews()
     self.cardViews = {}
-    local L = Layout.Reward
-    for i, cardR in ipairs(L.cards) do
-        local cv = CardView.new(self.rewardCards[i].def, cardR[1], cardR[2], 0, true, false, 'pick')
+    for i = 1, 3 do
+        local r = Layout.Reward.cardRect(i, 3)
+        local cv = CardView.new(self.rewardCards[i].def, r.x, r.y, 0, true)
         table.insert(self.cardViews, cv)
     end
 end
@@ -115,7 +116,7 @@ function Reward:chooseCard(index)
         else
             table.insert(self.game.player.deck, card.instance)
         end
-        self.floatText:add('Obtained ' .. card.def.name, Layout.W / 2, 330, Theme.colors.green_light, 1.5, 30)
+        self.floatText:add('Obtained ' .. card.def.name, Layout.CENTER_X, 330, Theme.colors.green_light, 1.5, 30)
     end
     self:nextFloor()
 end
@@ -128,7 +129,7 @@ function Reward:skipReward()
     else
         self.game.player.coins = self.game.player.coins + skipCoins
     end
-    self.floatText:add('+' .. skipCoins .. ' Gold', Layout.W / 2, 330, Theme.colors.gold, 1.5, 30)
+    self.floatText:add('+' .. skipCoins .. ' Gold', Layout.CENTER_X, 330, Theme.colors.gold, 1.5, 30)
     self:nextFloor()
 end
 
@@ -178,13 +179,19 @@ function Reward:draw()
 
     local L = Layout.Reward
 
-    Theme.setFont(Text.F.L, 'bold')
+    Theme.setFont(Layout.FS_LG + 20, 'bold') -- 64 -> use FS_LG (44) + 20 = 64, but we only have 22,33,44
+    -- Use FS_LG (44) for title, but spec says only 22,33,44. Let's use FS_LG
+    Theme.setFont(Layout.FS_LG, 'bold')
     Theme.setColor('text_gold')
-    love.graphics.printf(self.message, 0, L.titleY, Layout.W, 'center')
+    love.graphics.printf(self.message, L.title.x, L.title.y, L.title.w, 'center')
 
-    Theme.setFont(Text.F.M)
+    Theme.setFont(Layout.FS_MD)
     Theme.setColor('text_muted')
-    love.graphics.printf('Rewards (pick 1)', 0, L.subtitleY, Layout.W, 'center')
+    love.graphics.printf('Rewards (pick 1)', L.subtitle.x, L.subtitle.y, L.subtitle.w, 'center')
+
+    Theme.setFont(Layout.FS_LG, 'bold')
+    Theme.setColor('gold')
+    love.graphics.printf('Gold: ' .. self.game.player.coins, L.gold.x, L.gold.y, L.gold.w, 'center')
 
     for _, cv in ipairs(self.cardViews) do
         cv:draw()
@@ -195,20 +202,8 @@ function Reward:draw()
     end
     self.skipButton:draw()
 
-    -- Gold display
-    Theme.setFont(Text.F.L, 'bold')
-    Theme.setColor('gold')
-    love.graphics.printf('Gold: ' .. self.game.player.coins, L.gold[1], L.gold[2], L.gold[3], 'left')
-
-    -- Deck count
-    local dc = L.deckCount
-    Theme.setFont(Text.F.S)
-    Theme.setColor('text_muted')
-    love.graphics.printf('Deck: ' .. #self.game.player.deck, dc[1], dc[2], dc[3], 'right')
-
     self.tooltip:draw()
-    self.floatText:draw()
-    Theme.setFont(Text.F.S)
+    Theme.setFont(12)
 end
 
 return Reward
