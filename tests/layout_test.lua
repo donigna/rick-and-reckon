@@ -110,7 +110,7 @@ function M.run(assert_eq, assert_true)
         end
     end
 
-    -- 5. Margin check (24px outer margin)
+    -- 5. Margin check (32px outer margin for 1920x1080)
     local outerRects = {}
     for _, item in ipairs(allRects) do
         -- Only top-level panel rects (direct children of Layout.ScreenName)
@@ -120,19 +120,19 @@ function M.run(assert_eq, assert_true)
     end
     for _, item in ipairs(outerRects) do
         local r = item.rect
-        -- Check at least 24px from edge or touching edge if full width
-        local leftOk = r[1] == 0 or r[1] >= 24
-        local topOk = r[2] == 0 or r[2] >= 24
-        local rightOk = r[1] + r[3] == Layout.W or r[1] + r[3] <= Layout.W - 24
-        local bottomOk = r[2] + r[4] == Layout.H or r[2] + r[4] <= Layout.H - 24
+        -- Check at least 32px from edge or touching edge if full width
+        local leftOk = r[1] == 0 or r[1] >= 32
+        local topOk = r[2] == 0 or r[2] >= 32
+        local rightOk = r[1] + r[3] == Layout.W or r[1] + r[3] <= Layout.W - 32
+        local bottomOk = r[2] + r[4] == Layout.H or r[2] + r[4] <= Layout.H - 32
         assert_true("Outer margin: " .. item.path, leftOk and topOk and rightOk and bottomOk)
     end
 
-    -- 6. Gutter between panels (16px minimum)
+    -- 6. Gutter between panels (24px minimum for 1920x1080)
     -- Check horizontal gutter in Battle: relics panel to table
     local relicR = Layout.Battle.relics
     local tableR = Layout.Battle.table
-    assert_true("Battle relic->table gutter >= 16", tableR[1] - (relicR[1] + relicR[3]) >= 16)
+    assert_true("Battle relic->table gutter >= 24", tableR[1] - (relicR[1] + relicR[3]) >= 24)
 
     -- 7. Font sizes only 22, 33, 44 used (Text.F values)
     local allowedSizes = { [22] = true, [33] = true, [44] = true }
@@ -150,19 +150,19 @@ function M.run(assert_eq, assert_true)
     assert_true("Text.wrap function exists", type(Text.wrap) == "function")
     assert_true("Text.drawInRect function exists", type(Text.drawInRect) == "function")
 
-    -- 9. Card sizes from layout
-    assert_eq("Card table size", Layout.Card.table.w, 100)
-    assert_eq("Card table size", Layout.Card.table.h, 140)
-    assert_eq("Card pick size", Layout.Card.pick.w, 240)
-    assert_eq("Card pick size", Layout.Card.pick.h, 340)
-    assert_eq("Card mini size", Layout.Card.mini.w, 64)
-    assert_eq("Card mini size", Layout.Card.mini.h, 90)
+    -- 9. Card sizes from layout (scaled for 1920x1080)
+    assert_eq("Card table size", Layout.Card.table.w, 150)
+    assert_eq("Card table size", Layout.Card.table.h, 210)
+    assert_eq("Card pick size", Layout.Card.pick.w, 360)
+    assert_eq("Card pick size", Layout.Card.pick.h, 512)
+    assert_eq("Card mini size", Layout.Card.mini.w, 96)
+    assert_eq("Card mini size", Layout.Card.mini.h, 136)
 
-    -- 10. Relic sizes
-    assert_eq("Relic icon size", Layout.Relic.icon.w, 56)
-    assert_eq("Relic icon size", Layout.Relic.icon.h, 56)
-    assert_eq("Relic pick size", Layout.Relic.pick.w, 96)
-    assert_eq("Relic pick size", Layout.Relic.pick.h, 96)
+    -- 10. Relic sizes (scaled for 1920x1080)
+    assert_eq("Relic icon size", Layout.Relic.icon.w, 84)
+    assert_eq("Relic icon size", Layout.Relic.icon.h, 84)
+    assert_eq("Relic pick size", Layout.Relic.pick.w, 144)
+    assert_eq("Relic pick size", Layout.Relic.pick.h, 144)
 
     -- 11. Screen-specific checks
     -- Battle: table decoration only here
@@ -189,8 +189,8 @@ function M.run(assert_eq, assert_true)
     assert_true("Rest upgrade panel exists", Layout.Rest.upgradePanel ~= nil)
     assert_true("Rest pickerGrid exists", Layout.Rest.pickerGrid ~= nil)
 
-    -- Menu: buttons
-    assert_true("Menu btn size", Layout.Menu.btn.w == 320 and Layout.Menu.btn.h == 64)
+    -- Menu: buttons (scaled for 1920x1080)
+    assert_true("Menu btn size", Layout.Menu.btn.w == 480 and Layout.Menu.btn.h == 96)
 
     -- Settings: panel, rows
     assert_true("Settings panel exists", Layout.Settings.panel ~= nil)
@@ -203,8 +203,8 @@ function M.run(assert_eq, assert_true)
     assert_true("GameOver buttons exist", Layout.GameOver.btnNewRun ~= nil and Layout.GameOver.btnMenu ~= nil)
 
     -- 12. Edge cases from UI_LAYOUT.md section 12
-    -- - Tooltip maxW 320
-    assert_eq("Tooltip maxW", Layout.Tooltip.maxW, 320)
+    -- - Tooltip maxW 480 (scaled)
+    assert_eq("Tooltip maxW", Layout.Tooltip.maxW, 480)
     -- - Tooltip showDelay
     assert_eq("Tooltip showDelay", Layout.Tooltip.showDelay, 0.15)
 
