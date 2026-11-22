@@ -742,6 +742,13 @@ assert_eq("Round-trip width matches", roundTrip.width, 1600)
 assert_eq("Round-trip height matches", roundTrip.height, 900)
 assert_eq("Round-trip fullscreen matches", roundTrip.fullscreen, false)
 
+print("=== Running Map Layout & UI Layout Tests ===")
+local mapLayoutTest = require("tests.map_layout_test")
+mapLayoutTest.run(assert_eq, assert_true)
+
+local layoutTest = require("tests.layout_test")
+layoutTest.run(assert_eq, assert_true)
+
 print(string.format("Result: %d passed, %d failed", passed, failed))
 if failed > 0 then os.exit(1) end
 
