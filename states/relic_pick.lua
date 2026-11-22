@@ -9,6 +9,8 @@ local Button = require('ui.button')
 local Tooltip = require('ui.tooltip')
 local Theme = require('ui.theme')
 local TableBG = require('shaders.table_bg')
+local Layout = require('ui.layout')
+local Text = require('ui.text')
 
 function RelicPick.new(game)
     local self = setmetatable({}, RelicPick)
@@ -48,19 +50,16 @@ end
 
 function RelicPick:createButtons()
     self.buttons = {}
-    local startX = 1920 / 2 - (3 * 300 + 2 * 48) / 2
-    local y = 420
-    local bw, bh = 300, 330
+    local L = Layout.RelicPick
 
-    for i, relic in ipairs(self.relics) do
-        local x = startX + (i - 1) * (bw + 48)
-        self.buttons[i] = Button.new('', x, y, bw, bh, function()
+    for i, cardR in ipairs(L.cards) do
+        self.buttons[i] = Button.new('', cardR[1], cardR[2], cardR[3], cardR[4], function()
             self.selectedIndex = i
         end)
     end
 
-    local cx = 1920 / 2
-    self.buttons.confirm = Button.new('CONFIRM', cx - 180, 825, 360, 84, function()
+    local cx = Layout.W / 2
+    self.buttons.confirm = Button.new('CONFIRM', cx - 180, 620, 360, 64, function()
         if self.selectedIndex then
             local chosen = self.relics[self.selectedIndex].id
             self.game:setStartingRelic(chosen)
@@ -84,14 +83,12 @@ function RelicPick:update(dt)
 
     if mx and my then
         for i, btn in ipairs(self.buttons) do
-            if i ~= 'confirm' then
-                btn:update(mx, my)
-                if btn.hovered then
-                    anyHovered = true
-                    local relic = self.relics[i]
-                    -- if relic then
-                    --     self.tooltip:set(relic.def.description or 'No description', mx, my)
-                    -- end
+            btn:update(mx, my)
+            if btn.hovered then
+                anyHovered = true
+                local relic = self.relics[i]
+                if relic then
+                    self.tooltip:set(relic.def.description or 'No description', mx + 16, my)
                 end
             end
         end
@@ -99,15 +96,15 @@ function RelicPick:update(dt)
     end
     self.buttons.confirm.enabled = self.selectedIndex ~= nil
 
-    -- if not anyHovered then
-    --     self.tooltip:hide()
-    -- end
+    if not anyHovered then
+        self.tooltip:hide()
+    end
 end
 
 function RelicPick:mousepressed(x, y, button)
     if button == 1 then
         for i, btn in ipairs(self.buttons) do
-            if i ~= 'confirm' and btn:click(x, y) then
+            if btn:click(x, y) then
                 self.selectedIndex = i
             end
         end
@@ -118,9 +115,11 @@ end
 function RelicPick:draw()
     TableBG.draw()
 
-    Theme.setFont(54, 'bold')
+    local L = Layout.RelicPick
+
+    Theme.setFont(Text.F.L, 'bold')
     Theme.setColor('text_gold')
-    love.graphics.printf(self.message, 0, 90, 1920, 'center')
+    love.graphics.printf(self.message, 0, L.titleY, Layout.W, 'center')
 
     for i, relic in ipairs(self.relics) do
         local btn = self.buttons[i]
@@ -137,34 +136,34 @@ function RelicPick:draw()
         end
 
         -- Relic icon
-        Theme.drawRelicIcon(def.id, x + w / 2, y + 75, 84)
+        Theme.drawRelicIcon(def.id, x + w / 2, y + L.iconOffset.y, L.iconOffset.y * 1.5)
 
         -- Relic name
-        Theme.setFont(27, 'bold')
+        Theme.setFont(Text.F.M, 'bold')
         if self.selectedIndex == i then
             Theme.setColor('text_gold')
         else
             Theme.setColor('text_white')
         end
-        love.graphics.printf(def.name, x, y + 150, w, 'center')
+        Text.drawInRect(def.name, { x, y + L.nameOffset.y, w, 40 }, Text.F.M, 'center')
 
         -- Relic description
-        Theme.setFont(24)
+        Theme.setFont(Text.F.S)
         Theme.setColor('text_muted')
-        love.graphics.printf(def.description or '', x + 24, y + 195, w - 48, 'center')
+        Text.drawInRect(def.description or '', { x + L.descOffset.x, y + L.descOffset.y, w - 2 * L.descOffset.x, h - L.descOffset.y - 20 }, Text.F.S, 'center', nil, L.maxDescLines)
 
         -- Selected indicator
         if self.selectedIndex == i then
-            -- Theme.setFont(21, 'bold')
-            -- Theme.setColor('gold')
-            -- love.graphics.printf('SELECTED', x, y + h - 60, w, 'center')
+            Theme.setFont(Text.F.S, 'bold')
+            Theme.setColor('gold')
+            love.graphics.printf('SELECTED', x, y + h - 50, w, 'center')
         end
     end
 
     self.buttons.confirm:draw()
     self.tooltip:draw()
 
-    Theme.setFont(12)
+    Theme.setFont(Text.F.S)
 end
 
 return RelicPick
