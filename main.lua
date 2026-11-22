@@ -183,7 +183,6 @@ function love.load()
     SceneTransition.init()
     CRT.init()
     CRT.enabled = (game.settings and game.settings.crt ~= false) or CRT.enabled
-    push:setShader("_render", CRT.getShader())
     game:load()
 end
 
@@ -194,9 +193,8 @@ end
 
 function love.draw()
     push:start()
-    push:setShader("_render", CRT.getShader())
     game:draw()
-    push:finish()
+    push:finish(CRT.getShader())
 end
 
 function love.resize(w, h)
