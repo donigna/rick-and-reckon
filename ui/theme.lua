@@ -490,7 +490,7 @@ function Theme.drawTableBackground(x, y, w, h)
     Theme.setColor('gold', 0.15)
     local cornerSize = 60
     love.graphics.arc('fill', x + cornerSize, y + cornerSize, cornerSize, math.pi, 3 * math.pi / 2)
-    love.graphics.arc('fill', x + w - cornerSize, y + cornerSize, cornerSize, 3 * math.pi / 2, 0)
+    love.graphics.arc('fill', x + w - cornerSize, y + cornerSize, cornerSize, 3 * math.pi / 2, 2 * math.pi)
     love.graphics.arc('fill', x + cornerSize, y + h - cornerSize, cornerSize, math.pi / 2, math.pi)
     love.graphics.arc('fill', x + w - cornerSize, y + h - cornerSize, cornerSize, 0, math.pi / 2)
 

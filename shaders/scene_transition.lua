@@ -49,8 +49,9 @@ vec4 effect(vec4 color, Image tex, vec2 texture_coords, vec2 screen_coords) {
     if (progress <= 0.001) discard;
     if (progress >= 0.999) return cover_col;
 
-    vec2 pixel_coord = floor(screen_coords / pixel_size);
-    vec2 uv = (pixel_coord * pixel_size - 0.5 * screen_size) / screen_size.y;
+    vec2 coords = texture_coords;
+    vec2 pixel_coord = floor(coords * screen_size / pixel_size);
+    vec2 uv = (coords - vec2(0.5, 0.5)) * vec2(screen_size.x / screen_size.y, 1.0);
 
     float dist = length(uv);
     float angle = atan(uv.y, uv.x);
@@ -119,6 +120,20 @@ function SceneTransition.update(dt)
     end
 end
 
+SceneTransition.mesh = nil
+
+function SceneTransition.getMesh(w, h)
+    if not SceneTransition.mesh and love and love.graphics and love.graphics.newMesh then
+        SceneTransition.mesh = love.graphics.newMesh({
+            { 0, 0, 0, 0, 1, 1, 1, 1 },
+            { w, 0, 1, 0, 1, 1, 1, 1 },
+            { w, h, 1, 1, 1, 1, 1, 1 },
+            { 0, h, 0, 1, 1, 1, 1, 1 }
+        }, "fan")
+    end
+    return SceneTransition.mesh
+end
+
 function SceneTransition.draw(w, h)
     if not SceneTransition.active or not SceneTransition.shader then return end
     w = w or 1920
@@ -132,7 +147,12 @@ function SceneTransition.draw(w, h)
     s:send("cover_col", SceneTransition.params.cover_col)
 
     love.graphics.setShader(s)
-    love.graphics.rectangle("fill", 0, 0, w, h)
+    local mesh = SceneTransition.getMesh(w, h)
+    if mesh then
+        love.graphics.draw(mesh)
+    else
+        love.graphics.rectangle("fill", 0, 0, w, h)
+    end
     love.graphics.setShader()
 end
 

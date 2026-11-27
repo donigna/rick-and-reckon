@@ -5,6 +5,10 @@ local DataLoader = {}
 local cache = nil
 
 local function readFile(path)
+  if love and love.filesystem and love.filesystem.read then
+    local content = love.filesystem.read(path)
+    if content then return content end
+  end
   local f = io.open(path, "rb")
   if not f then
     -- Try relative to base if path not found

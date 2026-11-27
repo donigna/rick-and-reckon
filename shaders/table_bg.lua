@@ -68,8 +68,9 @@ float bayer4x4(vec2 pos) {
 }
 
 vec4 effect(vec4 color, Image tex, vec2 texture_coords, vec2 screen_coords) {
-    vec2 pixel_coord = floor(screen_coords / pixel_size);
-    vec2 uv = (pixel_coord * pixel_size - 0.5 * screen_size) / screen_size.y;
+    vec2 coords = texture_coords;
+    vec2 pixel_coord = floor(coords * screen_size / pixel_size);
+    vec2 uv = (coords - vec2(0.5, 0.5)) * vec2(screen_size.x / screen_size.y, 1.0);
     float dither = bayer4x4(pixel_coord);
 
     // --- LOGIKA TRANSISI IN / OUT ---
@@ -210,11 +211,30 @@ function TableBG.update(dt)
     end
 end
 
+TableBG.mesh = nil
+
+function TableBG.getMesh()
+    if not TableBG.mesh and love and love.graphics and love.graphics.newMesh then
+        TableBG.mesh = love.graphics.newMesh({
+            { 0,    0,    0, 0, 1, 1, 1, 1 },
+            { 1920, 0,    1, 0, 1, 1, 1, 1 },
+            { 1920, 1080, 1, 1, 1, 1, 1, 1 },
+            { 0,    1080, 0, 1, 1, 1, 1, 1 }
+        }, "fan")
+    end
+    return TableBG.mesh
+end
+
 function TableBG.draw()
     if not TableBG.shader then return end
     love.graphics.setColor(1, 1, 1, 1)
     love.graphics.setShader(TableBG.shader)
-    love.graphics.rectangle("fill", 0, 0, 1920, 1080)
+    local mesh = TableBG.getMesh()
+    if mesh then
+        love.graphics.draw(mesh)
+    else
+        love.graphics.rectangle("fill", 0, 0, 1920, 1080)
+    end
     love.graphics.setShader()
 end
 

@@ -1,6 +1,6 @@
 function love.conf(t)
     t.identity = "risk-and-reckon"
-    t.version = "11.5"
+    t.version = "11.4"
     t.console = true
 
     t.window.title = "Risk & Reckon"
