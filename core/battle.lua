@@ -80,7 +80,6 @@ function Battle.new(params)
   self.turnEnds = false
   self.turn = 1
   self.state = "player_turn"
-  self.log = {}
 
   self:setupEventHandlers()
   self.relicManager:attach(self)
@@ -148,10 +147,6 @@ function Battle:canStand()
   return #self.table > 0
 end
 
-function Battle:addLog(msg)
-  table.insert(self.log, msg)
-end
-
 function Battle:hit(specificCard)
   if not self:canHit() and not specificCard then
     return nil, "cannot_hit"
@@ -166,7 +161,6 @@ function Battle:hit(specificCard)
   self.peeked = false
 
   table.insert(self.table, card)
-  self:addLog("Hit: drew " .. card.def.name)
   self.events:emit("onDraw", card, self)
 
   local total = self:getTotalValue()
@@ -199,7 +193,6 @@ function Battle:peek()
   self.peekCharges = self.peekCharges - 1
   self.peekedCard = self.deck:peek()
   self.peeked = true
-  self:addLog("Peeked: " .. self.peekedCard.def.name)
   self.events:emit("onPeek", self.peekedCard, self)
   return self.peekedCard
 end
@@ -240,10 +233,6 @@ function Battle:stand()
     end
   end
 
-  self:addLog("Stand: dealt " .. score.damage .. " damage")
-  if score.perfect then
-    self:addLog("PERFECT!")
-  end
   self.events:emit("onStand", score, self)
   if score.perfect then
     self.events:emit("onPerfect", score, self)
@@ -265,7 +254,6 @@ function Battle:handleBust()
   self.turnEnds = true
   self.player.block = 0
   self.state = "enemy_turn"
-  self:addLog("BUST! Total exceeded " .. self.bustLimit)
 end
 
 function Battle:executeEnemyTurn()
@@ -282,20 +270,17 @@ function Battle:executeEnemyTurn()
         local dmg = intent.damage or 0
         local unblocked = math.max(0, dmg - self.player.block)
         self.player.hp = math.max(0, self.player.hp - unblocked)
-        self:addLog("Enemy attacked for " .. unblocked .. " damage")
       elseif intent.type == "squeeze" then
         local dmg = intent.damage or 0
         local unblocked = math.max(0, dmg - self.player.block)
         self.player.hp = math.max(0, self.player.hp - unblocked)
         self.squeezeDebuff = intent.bustLimitReduction or 2
-        self:addLog("Enemy squeezed! Bust Limit -" .. (intent.bustLimitReduction or 2))
       elseif intent.type == "curse" then
         local count = intent.count or 1
         for _ = 1, count do
           local dud = Deck.createInstance("dud")
           self.deck:addTemporaryToDraw(dud, true)
         end
-        self:addLog("Enemy cursed! Added " .. count .. " Dud(s)")
       end
     end
   end

@@ -6,7 +6,6 @@ GameOver.__index = GameOver
 local Button = require('ui.button')
 local Theme = require('ui.theme')
 local TableBG = require('shaders.table_bg')
-local Layout = require('ui.layout')
 
 function GameOver.new(game)
     local self = setmetatable({}, GameOver)
@@ -29,17 +28,17 @@ end
 
 function GameOver:createButtons()
     self.buttons = {}
-
-    local mb = Layout.EndScreen.menuBtnRect()
-    self.buttons.mainMenu = Button.new('MAIN MENU', mb.x, mb.y, mb.w, mb.h, function()
+    local bw, bh = 300, 84
+    local cx = 1920 / 2
+    
+    self.buttons.mainMenu = Button.new('MAIN MENU', cx - bw/2, 750, bw, bh, function()
         self.game:changeState('menu')
     end)
     self.buttons.mainMenu.theme = {bg = Theme.colors.blue_dark, bgHover = Theme.colors.blue, bgPressed = Theme.colors.blue_light,
                                     border = Theme.colors.blue, borderHover = Theme.colors.blue_light,
                                     text = Theme.colors.text_white}
-
-    local qb = Layout.EndScreen.quitBtnRect()
-    self.buttons.quit = Button.new('QUIT', qb.x, qb.y, qb.w, qb.h, function()
+    
+    self.buttons.quit = Button.new('QUIT', cx - bw/2, 855, bw, bh, function()
         love.event.quit()
     end)
     self.buttons.quit.theme = {bg = Theme.colors.red_dark, bgHover = Theme.colors.red, bgPressed = Theme.colors.red_light,
@@ -66,18 +65,16 @@ end
 
 function GameOver:draw()
     TableBG.draw()
-
-    local L = Layout.EndScreen
-
-    Theme.setFont(Layout.FS_LG + 64, 'bold') -- 108
+    
+    Theme.setFont(108, 'bold')
     Theme.setColor('red_light')
-    love.graphics.printf('DEFEATED', L.title.x, L.title.y, L.title.w, 'center')
-
-    Theme.setFont(Layout.FS_LG, 'bold') -- 44, was 36
+    love.graphics.printf('DEFEATED', 0, 120, 1920, 'center')
+    
+    Theme.setFont(36)
     Theme.setColor('red')
-    love.graphics.printf('Your journey ends here...', L.subtitle.x, L.subtitle.y, L.subtitle.w, 'center')
-
-    Theme.setFont(Layout.FS_MD) -- 33, was 27
+    love.graphics.printf('Your journey ends here...', 0, 240, 1920, 'center')
+    
+    Theme.setFont(27)
     Theme.setColor('text_white')
     local summary = {
         'Run Summary:',
@@ -96,22 +93,22 @@ function GameOver:draw()
         end)(), ', '),
         'Seed: ' .. (self.game.runSeed or 'unknown')
     }
-
-    local y = L.summaryY
+    
+    local y = 360
     for _, line in ipairs(summary) do
         if line == '' then
             y = y + 15
         else
-            love.graphics.printf(line, L.summaryX, y, L.summaryW, 'left')
-            y = y + L.summaryLineH
+            love.graphics.printf(line, 1920/2 - 450, y, 900, 'left')
+            y = y + 45
         end
     end
-
-    Theme.setFont(Layout.FS_SM)
+    
+    Theme.setFont(21)
     Theme.setColor('text_muted')
-    love.graphics.printf('Final Deck:', L.summaryX, y + L.deckLabelY, L.summaryW, 'left')
-    y = y + L.deckTextY
-
+    love.graphics.printf('Final Deck:', 1920/2 - 450, y + 30, 900, 'left')
+    y = y + 75
+    
     local deckStr = ''
     for i, card in ipairs(self.game.player.deck) do
         deckStr = deckStr .. card.def.name
@@ -122,12 +119,12 @@ function GameOver:draw()
         if i % 5 == 0 then deckStr = deckStr .. '\n' end
     end
     Theme.setColor('text_light')
-    love.graphics.printf(deckStr, L.summaryX, y, L.summaryW, 'left')
-
+    love.graphics.printf(deckStr, 1920/2 - 450, y, 900, 'left')
+    
     for _, btn in pairs(self.buttons) do
         btn:draw()
     end
-
+    
     Theme.setFont(12)
 end
 

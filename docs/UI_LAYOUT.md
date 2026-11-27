@@ -1,344 +1,190 @@
-# UI Layout Specification — Risk & Reckon
+# UI_LAYOUT.md — Tata Letak UI Risk & Reckon (v1)
 
-**Virtual Resolution:** 1920 × 1080 (fixed)  
-**Font:** `m6x11plus.ttf` only — **allowed sizes: 22, 33, 44**  
-**Color Palette:** Defined in `ui/theme.lua` (`Theme.colors`)  
-**Table Decoration:** Felt + rounded corners + center line — **Battle screen only**
+Spesifikasi tata letak semua layar. Kanvas virtual **1280×720** (push.lua, letterbox). Semua angka dalam piksel virtual, format `{x, y, w, h}`. Letakkan semua rect di `ui/layout.lua`; layar hanya membaca dari sana (tidak ada koordinat absolut di `states/*.lua`).
 
 ---
 
-## 1. Global Rect Helpers (`ui/layout.lua`)
+## 1. Aturan global
+
+| Aturan | Nilai |
+|---|---|
+| Margin luar layar | 24 px |
+| Jarak antar panel (gutter) | 16 px |
+| Grid | kelipatan 8 px |
+| Padding dalam panel | 8 - 16 px |
+| Tinggi minimum tombol | 48 px |
+| Jarak minimum antar tombol | 16 px |
+| Dekorasi meja (felt, sudut) | hanya layar Battle, selalu di bawah konten |
+| Teks | label SELALU di baris sendiri di atas bar; angka di DALAM bar; tidak ada teks yang menimpa elemen lain |
+| Teks terlalu panjang | bungkus (wrap) dulu, lalu kecilkan satu tingkat font, lalu potong dengan "..." dan tampilkan penuh di tooltip |
+| Karakter | hanya ASCII di teks UI (tidak ada emoji atau panah Unicode; font tidak memiliki glyph-nya) |
+
+## 2. Tipografi (m6x11plus)
+
+Font piksel ini hanya tajam pada ukuran **kelipatan 11**. Pakai tepat tiga ukuran, tidak ada yang lain:
+
+| Peran | Ukuran | Untuk |
+|---|---|---|
+| S | 22 | label, isi bar, deskripsi, harga, tooltip |
+| M | 33 | judul layar, teks tombol besar, nama kartu/relic di layar pilihan |
+| L | 44 | angka utama (Bust Chance, judul Victory/Game Over, logo menu) |
+
+Perkiraan lebar: S ≈ 12 px per karakter, M ≈ 18, L ≈ 24. Selalu ukur dengan `font:getWidth` dan bungkus dengan `font:getWrap`, jangan menebak.
+
+## 3. Komponen bersama
+
+| Komponen | Ukuran |
+|---|---|
+| Kartu di Table | 100×140 |
+| Kartu pilihan (Reward, Shop) | 240×340 |
+| Kartu mini (daftar dek, picker upgrade) | 64×90 |
+| Ikon relic | 56×56 |
+| Tombol utama | 220×72 |
+| Tombol sekunder | 160×56 |
+| Tombol standar (TAKE, BUY, dst.) | lebar sama dengan item, tinggi 48 - 56 |
+| Panel | border 2 px, sudut bertangga (ui/button_style), warna opaque |
+| Tooltip | lebar maks 320, teks S, muncul 0.15 detik setelah hover, dibalik (flip) bila mendekati tepi layar, selalu di atas semua elemen |
+
+Isi kartu (semua ukuran): nilai di pojok kiri atas dan chips di kanan atas (M di kartu pilihan, S di kartu Table), ikon di tengah, nama (S, uppercase, bungkus maks 2 baris), efek (S, maks 3 baris; "+1 MULT" dan "EXHAUST" selalu di baris terpisah).
+
+---
+
+## 4. Layar Battle
+
+```
+y 16    [ HUD: Player | Center | Enemy ]                    h 88
+y 128   [Relics][        TABLE         ][Intent ]           h 432
+        [      ][                      ][Bust % ]
+        [      ][ Score panel (y 464)  ][ Log   ]
+y 576   [Draw][  Peek  HIT  STAND  Down ][Discard]          h 120
+```
+
+### Rect (Lua)
 
 ```lua
-Layout = {
-  VIRTUAL_W = 1920,
-  VIRTUAL_H = 1080,
-  CENTER_X = 960,
-  CENTER_Y = 540,
-
-  -- Font sizes (ONLY these three)
-  FS_SM = 22,
-  FS_MD = 33,
-  FS_LG = 44,
-
-  -- Standard spacing
-  GAP_SM = 12,
-  GAP_MD = 24,
-  GAP_LG = 36,
-  GAP_XL = 48,
-
-  -- Panel radii
-  R_SM = 6,
-  R_MD = 8,
-  R_LG = 12,
-  R_XL = 15,
-
-  -- Card dimensions (from ui/card_view.lua)
-  CARD_W = 200,
-  CARD_H = 300,
-  CARD_R = 6,
+Battle = {
+  hudPlayer  = {24,   16, 400, 88},
+  hudCenter  = {440,  16, 400, 88},
+  hudEnemy   = {856,  16, 400, 88},
+  relics     = {24,  128, 144, 432},
+  table      = {184, 128, 816, 320},
+  score      = {184, 464, 816,  96},
+  intent     = {1016,128, 240, 112},
+  bust       = {1016,256, 240, 112},
+  log        = {1016,384, 240, 176},
+  drawPile   = {24,  576, 128, 120},
+  discard    = {1128,576, 128, 120},
+  btnPeek    = {236, 592, 160,  56},
+  btnHit     = {412, 584, 220,  72},
+  btnStand   = {648, 584, 220,  72},
+  btnSendDown= {884, 592, 160,  56},
 }
 ```
 
-### Text Helpers (required)
-```lua
--- Measure text width with current font
-Layout.textWidth(str) -> number
+### Isi tiap region
 
--- Wrap text to max width, return lines table
-Layout.wrapText(str, maxWidth, fontSize) -> {lines}
+| Region | Isi (urut dari atas) |
+|---|---|
+| **hudPlayer** | Baris nama "YOU" (S) di y 24; bar HP `{32,52,284,32}` dengan "70 / 70" di dalam bar; badge Block `{332,52,84,32}` ("BLOCK 4"; abu-abu redup bila 0) |
+| **hudCenter** | "FLOOR 3 / 8" (M, tengah) di y 24; "GOLD 67" (S) di y 64 |
+| **hudEnemy** | Nama musuh (S) di y 24; bar HP `{864,52,384,32}` dengan "44 / 44" di dalam bar |
+| **relics** | Judul "RELICS" (S); ikon 56×56 ditumpuk vertikal, jarak 8 (maks 6); nama dan efek di tooltip |
+| **table** | Judul "TABLE" (S) pojok kiri atas; kartu 100×140 rata tengah horizontal, `step = min(112, (816-100) / (n-1))` (10 kartu: step ≈ 80, nilai di pojok kiri atas tetap terlihat); felt hijau + dekorasi hanya di sini |
+| **score** | 3 kolom lebar 272: kiri `TOTAL 17 / 21` (M) + `BUST LIMIT 21` (S); tengah `23 x 3` (M) + `CHIPS x MULT` (S); kanan `= 69` (M, rata kanan) + `DAMAGE PREVIEW` (S) |
+| **intent** | Judul "INTENT" (S) y 136; ikon 48×48 `{1024,168}` + teks `ATTACK 13` (M) di x 1080; baris S "-9 AFTER BLOCK" di y 216 (opsional) |
+| **bust** | Judul "BUST CHANCE" (S) y 264; angka persen (L) y 292; bar tipis `{1024,344,224,12}`; warna: hijau < 15%, kuning 15 - 35%, merah > 35% (tambah teks, jangan hanya warna) |
+| **log** | Judul "SCORE LOG" (S) y 392; maksimal 5 baris (S, 24 px per baris) mulai y 424, lalu "+N MORE" bila lebih; diperbarui setiap kartu ditarik, dan jadi Score Breakdown saat Stand (baris muncul satu per satu) |
+| **drawPile** | Kotak punggung kartu, "DRAW" (S) dan jumlah (M); klik membuka daftar sisa kartu (lihat bagian 9) |
+| **discard** | "DISCARD" (S) dalam SATU baris (lebar 128 cukup), jumlah (M) |
+| **tombol** | HIT dan STAND: utama (hijau). PEEK diberi sisa charge: "PEEK (2)"; SEND DOWN hanya aktif bila punya Loaded Dice dan sudah Peek. Tombol nonaktif: abu-abu, teks redup |
 
--- Truncate with ellipsis if exceeds maxWidth
-Layout.truncate(str, maxWidth, fontSize) -> str
-```
+### Status dan overlay (di dalam region Table)
 
----
+| Status | Tampilan |
+|---|---|
+| Bust | Teks "BUST!" (L, merah) di tengah Table + tint merah tipis, 1 detik |
+| Perfect | "PERFECT x3" (L, emas) di tengah Table |
+| Stand | Angka damage besar melayang naik dari Table; Log memutar baris satu per satu |
+| Giliran musuh | Banner kecil "ENEMY TURN" (M) di atas Table; tombol nonaktif |
+| Kartu spesial ditarik | Kilas singkat pada kartu (Eraser: kartu sebelumnya bergeser keluar) |
 
-## 2. Battle Screen (`states/battle_view.lua`)
-
-| Region | Rect (x, y, w, h) | Notes |
-|--------|-------------------|-------|
-| **Enemy Panel** | `(0, 0, 1920, 300)` | Full-width top panel |
-| **Intent Box** | `(CENTER_X - 142.5, 30, 285, 240)` | Centered in enemy panel |
-| **Enemy HP Bar** | *(from `EnemyBar`)* | Drawn inside enemy panel |
-| **Table Area** | `(150, 330, 1620, 420)` | Felt + rounded corners + center line |
-| **Table Label** | `(180, 300, —, —)` | "TABLE", FS_SM, text_muted |
-| **Draw Pile** | `(180, 330+210-60=480, 120, 120)` | `tableX+30`, `tableY+tableH/2-60` |
-| **Discard Pile** | `(150+1620-150=1620, 480, 120, 120)` | `tableX+tableW-150`, `tableY+tableH/2-60` |
-| **Player Panel** | `(0, 780, 1920, 300)` | Full-width bottom panel |
-| **Player Name/HP** | `(36, 784, —, —)` | "PLAYER" FS_LG bold gold; HP FS_MD light |
-| **Player HP/Block Bars** | *(from `Bar` component)* | Positioned in player panel |
-| **Peek Charges** | `(36, 885, —, —)` | "PEEK:" FS_LG gold; count FS_LG bold blue |
-| **Bust Chance** | `(1590, 795, 300, 165)` | Right side, `Theme.drawBustChance` |
-| **Total Value** | `(tableX+tableW/2-150=810, tableY+tableH+45=795, 300, 75)` | Centered below table |
-| **Relics (Left)** | `(36, 330 + i*75, 72, 72)` | Stack vertical, 75px spacing |
-| **Score Breakdown** | `(1440, 120, 450, 600)` | Shown on Stand, right side |
-| **Action Buttons** | *(dynamic, see below)* | Hit / Stand / Peek / Send to Bottom |
-
-### Action Buttons (Battle)
-| Button | Rect | Theme |
-|--------|------|-------|
-| HIT | `(CENTER_X - 300, 930, 200, 72)` | Green |
-| STAND | `(CENTER_X - 75, 930, 200, 72)` | Gold |
-| PEEK | `(CENTER_X + 150, 930, 200, 72)` | Blue |
-| SEND BOTTOM | `(CENTER_X + 375, 930, 200, 72)` | Purple |
-
-> **Note:** Exact button positions derived from `BattleView:createButtons()` — all centered horizontally with `GAP_LG` spacing.
+Shortcut keyboard: H = Hit, S = Stand, P = Peek.
 
 ---
 
-## 3. Reward Screen (`states/reward.lua`)
+## 5. Layar Map
 
-| Element | Rect | Font/Style |
-|---------|------|------------|
-| Title | `(0, 90, 1920, —)` | FS: 64→**FS_LG**, bold, gold, center |
-| Subtitle "Rewards (pick 1)" | `(0, 310, 1920, —)` | **FS_MD**, muted, center |
-| Gold | `(0, 255, 1920, —)` | **FS_LG**, bold, gold, center |
-| Card Views (3) | `startX = CENTER_X - (3*(CARD_W+GAP_LG)-GAP_LG)/2`<br>`y = 370`<br>each `CARD_W × CARD_H` | Spaced `GAP_LG` |
-| TAKE Buttons (3) | `x = same startX + i*(CARD_W+GAP_LG)`<br>`y = 710`<br>`210 × 72` | Green theme |
-| SKIP Button | `x = CENTER_X - (210+100)/2`<br>`y = 710+72+40 = 822`<br>`310 × 72` | Blue theme |
+| Region | Rect |
+|---|---|
+| Header | `{0, 0, 1280, 96}`: kiri bar HP `{24,32,280,32}`; tengah "FLOOR 3 / 8" (M); kanan "GOLD 67" (S) + ikon relic kecil |
+| Viewport peta | `{0, 96, 1280, 552}` (di-scissor) |
+| Footer | `{0, 648, 1280, 72}`: kiri legenda 5 chip `F FIGHT`, `E ELITE`, `$ SHOP`, `R REST`, `B BOSS` (S); kanan "WHEEL / DRAG / UP-DOWN" (S) |
 
----
+Parameter peta: radius node 32 (Boss 44), jarak lajur 180, jarak lantai 150, padding atas dan bawah 100 (terpisah, lihat `ui/map_layout.lua`), lantai 1 di bawah dan Boss di atas, kamera otomatis memusatkan posisi pemain. Hapus baris "Path: ..." dari header (tidak berguna). Tooltip node: lebar maks 320, flip di tepi layar.
 
-## 4. Shop Screen (`states/shop.lua`)
+## 6. Relic Pick dan Elite Reward (3 relic)
 
-| Element | Rect | Font/Style |
-|---------|------|------------|
-| Title | `(0, 90, 1920, —)` | **FS_LG**, bold, gold, center |
-| Gold (top-left) | `(36, 90, —, —)` | **FS_LG**, bold, gold |
-| "Cards for Sale" | `(0, 220, 1920, —)` | **FS_MD**, muted, center |
-| Card Views (3) | `startX = CENTER_X - (3*(CARD_W+GAP_LG)-GAP_LG)/2`<br>`y = 270` | Spaced `GAP_LG` |
-| Card Prices | Below each card, `CARD_W` wide | **FS_MD**, bold, gold, center |
-| BUY Buttons (3) | Same x as cards, `y = 610`<br>`210 × 62` | Green theme |
-| REMOVE CARD Button | `x = CENTER_X - (210+200)/2`<br>`y = 695`<br>`410 × 62` | Red theme |
-| "Relic for Sale" | `(0, 780, 1920, —)` | **FS_MD**, muted, center |
-| Relic Panel | `(CENTER_X - 300, 810, 600, 240)` | Rounded `R_XL`, border_gold |
-| Relic Icon | `(CENTER_X, 810+60=870, —, —)` | Size 72 |
-| Relic Name | `(panel.x, 810+120=930, 600, —)` | **FS_LG**, bold, gold, center |
-| Relic Desc | `(panel.x+30, 810+195=1005, 540, —)` | **FS_MD**, light, center |
-| BUY RELIC Button | `(CENTER_X - 210/2, 980, 210, 42)` | Purple theme |
-| LEAVE SHOP Button | `(1920-240, 36, 210, 60)` | Panel theme |
+| Elemen | Rect |
+|---|---|
+| Judul "CHOOSE YOUR STARTING RELIC" (M) | tengah, y 64 |
+| 3 kartu relic | `{120,160,320,360}`, `{480,160,320,360}`, `{840,160,320,360}` |
+| Isi kartu | ikon 96×96 di atas tengah; nama (M, maks 2 baris); efek (S, maks 5 baris) |
+| Tombol TAKE | `{120,540,320,56}`, `{480,540,320,56}`, `{840,540,320,56}`; hotkey 1 / 2 / 3 |
 
-### Remove Card Mode
-| Element | Rect |
-|---------|------|
-| Instruction | `(0, 20, 1920, —)` | **FS_MD**, light, center |
-| Deck Cards (max 5) | `startX = CENTER_X - (5*(CARD_W+18)-18)/2`<br>`y = 420` | Spaced 18px |
-| REMOVE Buttons | Same x, `y = 420+CARD_H+12`<br>`150 × 54` | Red theme |
-| CANCEL Button | `(CENTER_X - 120, y+78, 240, 60)` | Panel theme |
+Elite Reward memakai layout yang sama dengan judul "ELITE REWARD" dan teks koin di bawah judul.
 
----
+## 7. Reward (3 kartu)
 
-## 5. Elite Reward (`states/elite_reward.lua`)
+| Elemen | Rect |
+|---|---|
+| Judul "VICTORY" (M) + subjudul "CHOOSE A CARD" (S) | tengah, y 40 dan 88 |
+| 3 kartu pilihan | `{240,140,240,340}`, `{520,140,240,340}`, `{800,140,240,340}` |
+| Tombol TAKE (satu per kartu) | `{240,496,240,56}`, `{520,496,240,56}`, `{800,496,240,56}` |
+| Tombol SKIP (+10 GOLD) | `{480,608,320,56}` |
+| Gold | `{24,24}` (S); jumlah kartu di dek di pojok kanan atas `DECK 13` (S) |
 
-| Element | Rect | Font/Style |
-|---------|------|------------|
-| Title | `(0, 80, 1920, —)` | 54→**FS_LG**, bold, gold, center |
-| Coins | `(0, 160, 1920, —)` | **FS_MD**, gold, center |
-| "Choose a Relic:" | `(0, 240, 1920, —)` | **FS_LG**, bold, gold, center |
-| Relic Panels (3) | `startX = CENTER_X - (3*300 + 2*48)/2`<br>`y = 500`<br>`300 × 330` | Spaced 48px |
-| Relic Icon | `(panel.x + 150, 575, —, —)` | Size 84 |
-| Relic Name | `(panel.x, 650, 300, —)` | **FS_LG**, bold, gold/white, center |
-| Relic Desc | `(panel.x+24, 695, 252, —)` | **FS_MD**, muted, center |
-| SELECTED Label | `(panel.x, panel.y+270, 300, —)` | **FS_MD**, bold, gold, center |
-| CONFIRM Button | `(CENTER_X - 180, 880, 360, 84)` | Green theme |
+## 8. Shop
 
----
+| Elemen | Rect |
+|---|---|
+| Header | `{0,0,1280,80}`: kiri "GOLD 67" (M); tengah "SHOP" (M); kanan tombol LEAVE `{1096,16,160,48}` |
+| 4 item (3 kartu + 1 relic), ukuran sama 240×340 | x = 112, 384, 656, 928; y = 104 |
+| Harga | di bawah item, satu baris ("45 GOLD", S), `y 452`, tengah |
+| Tombol BUY | `{x, 484, 240, 48}`; nonaktif bila gold kurang; item terbeli diganti teks "SOLD" |
+| Panel Remove Card | `{360,564,560,96}`: kiri "REMOVE A CARD" (S) + harga; kanan tombol REMOVE `{728..888, 588, 160, 48}` |
 
-## 6. Relic Pick (`states/relic_pick.lua`)
+Relic di slot ke-4 menampilkan ikon 96×96, nama (M) dan efek (S). Tidak ada elemen yang saling menimpa: item, harga, tombol, dan panel Remove masing-masing punya baris sendiri.
 
-| Element | Rect | Font/Style |
-|---------|------|------------|
-| Title | `(0, 90, 1920, —)` | 54→**FS_LG**, bold, gold, center |
-| Relic Panels (3) | `startX = CENTER_X - (3*300 + 2*48)/2`<br>`y = 420`<br>`300 × 330` | Spaced 48px |
-| Relic Icon | `(panel.x + 150, 495, —, —)` | Size 84 |
-| Relic Name | `(panel.x, 570, 300, —)` | **FS_LG**, bold, gold/white, center |
-| Relic Desc | `(panel.x+24, 615, 252, —)` | **FS_MD**, muted, center |
-| CONFIRM Button | `(CENTER_X - 180, 825, 360, 84)` | Green theme |
+## 9. Rest
 
----
+| Elemen | Rect |
+|---|---|
+| Judul "REST SITE" (M) | tengah, y 48 |
+| Bar HP | `{400,104,480,32}` |
+| Panel HEAL | `{216,176,400,300}` (isi: "+21 HP", pratinjau "49 -> 70") |
+| Panel UPGRADE | `{664,176,400,300}` (isi: "+6 CHIPS, 1X PER CARD") |
+| Tombol aksi | `{216,492,400,56}`, `{664,492,400,56}` |
 
-## 7. Rest (`states/rest.lua`)
+Picker upgrade: overlay penuh dengan grid kartu mini 64×90, 8 kolom, scroll vertikal; tombol BACK `{24,24,160,48}`.
 
-| Element | Rect | Font/Style |
-|---------|------|------------|
-| Title "Campfire" | `(0, 90, 1920, —)` | 48→**FS_LG**, bold, gold, center |
-| HP Display | `(0, 180, 1920, —)` | **FS_LG**, bold, green_light, center |
-| HEAL Button | `(CENTER_X - 330 - 18, 270, 330, 78)` | Green theme |
-| UPGRADE Button | `(CENTER_X + 18, 270, 330, 78)` | Blue theme |
-| Mode Description | `(0, 375, 1920, —)` | **FS_MD**, light, center |
-| Deck Title | `(0, 420, 1920, —)` | **FS_SM**, muted, center |
-| Deck Cards (max 8) | `startX = CENTER_X - (n*(CARD_W+18)-18)/2`<br>`y = 480` | Spaced 18px |
-| Selected Card Highlight | `card.x-6, card.y-6, CARD_W+12, CARD_H+12` | Blue_light @ 0.3, rounded 12 |
-| CONFIRM Button | `(CENTER_X - 150, 870, 300, 78)` | Gold theme |
-| Gold | `(0, 975, 1920, —)` | **FS_LG**, bold, gold, center |
+## 10. Menu, Settings, Victory, Game Over
 
----
+| Layar | Elemen |
+|---|---|
+| **Menu** | Logo (L) tengah y 150; tombol START RUN, SETTINGS, QUIT masing-masing `320×64`, rata tengah, mulai y 300, jarak 16; versi game (S) di `{24,674}` |
+| **Settings** | Panel `{320,140,640,440}`; baris tinggi 72: Resolusi (panah kiri/kanan + teks "1920 x 1080"), Fullscreen (toggle), catatan "VIRTUAL 1280 x 720, LETTERBOXED" (S); tombol BACK `{440,500,400,56}` |
+| **Victory / Game Over** | Panel `{280,120,720,420}`; judul (L) di atas; 5 baris ringkasan (S, jarak 36): Floor, Gold, Deck, Relics (ikon 56×56), Seed; tombol NEW RUN `{400,480,240,56}` dan MENU `{660,480,240,56}` |
 
-## 8. Map (`states/map.lua` + `ui/map_layout.lua`)
+## 11. Tambahan kecil yang disarankan
 
-### Constants (from `data/config.json → ui.map`)
-| Constant | Value |
-|----------|-------|
-| `VIRTUAL_W` | 1920 |
-| `VIRTUAL_H` | 1080 |
-| `HEADER_H` | 140 |
-| `FOOTER_H` | 140 |
-| `MARGIN_TOP` | 100 |
-| `MARGIN_BOTTOM` | 100 |
-| `LANE_GAP` | 200 |
-| `FLOOR_GAP` | 250 |
-| `NODE_R` | 42 |
-| `BOSS_R` | 56 |
-| `NUM_LANES` | 5 |
-| `NUM_FLOORS` | 8 |
+| Fitur | Alasan |
+|---|---|
+| Klik Draw Pile membuka daftar kartu tersisa (kartu mini, dikelompokkan dan diurutkan, TANPA urutan acak) | Pemain bisa memverifikasi angka Bust Chance sendiri; sesuai pilar "readable" |
+| Esc membuka pause (Resume, Settings, Quit to menu) di semua layar run | Pemain tidak terjebak di tengah run |
 
-### Computed Layout (via `MapLayout.compute`)
-- `LANE_X[1..5]` — equally spaced, centered horizontally
-- `FLOOR_Y[1..8]` — boss at top (marginTop + bossR), each floor down by `FLOOR_GAP`
-- `VIEWPORT_H = VIRTUAL_H - HEADER_H - FOOTER_H = 800`
-- Scrollable content height = `FLOOR_Y[1] + NODE_R + MARGIN_BOTTOM`
+## 12. Aturan verifikasi (untuk layout_test)
 
-### Header (fixed, no scroll) — Scissor: `(0, 0, 1920, 140)`
-| Element | Rect | Font/Style |
-|---------|------|------------|
-| Panel | `(0, 0, 1920, 140)` | bg_panel, border_dark |
-| "EXPEDITION" | `(0, 18, 1920, —)` | **FS_LG**, bold, gold, center |
-| "Floor X / 8" | `(0, 68, 1920, —)` | **FS_MD**, light, center |
-| Path History | `(40, 104, 1840, —)` | **FS_SM**, muted, center |
-
-### Map Content (scrolled) — Scissor: `(0, 140, 1920, 800)`
-- Translate: `(0, HEADER_H - scrollY)`
-- Connections: Lines between `LANE_X[lane]`, `FLOOR_Y[floor]`
-- Nodes: Circles at `(LANE_X[lane], FLOOR_Y[floor])`
-  - Radius: `NODE_R` (42) or `BOSS_R` (56)
-  - Border width: 4 if chosen/available, else 2
-  - Available indicator: Gold ring at `r+8`
-  - Current pulse: Gold ring at `(r+12)*pulse`
-  - Icon: FS_MD (24) or FS_LG (36) bold
-
-### Footer (fixed, no scroll) — Scissor: `(0, 940, 1920, 140)`
-| Element | Rect | Font/Style |
-|---------|------|------------|
-| Panel | `(0, 940, 1920, 140)` | bg_panel, border_light |
-| "RUN STATUS" | `(0, 952, 1920, —)` | **FS_MD**, bold, gold, center |
-| Stats Line | `(40, 1000, 1840, —)` | **FS_MD**, light, center |
-| Scroll Hint | `(0, 1040, 1920, —)` | **FS_SM**, muted, center |
-
----
-
-## 9. Main Menu (`states/menu.lua`)
-
-| Element | Rect | Font/Style |
-|---------|------|------------|
-| Title Image | `(CENTER_X - 540, 80, 1080, —)` | If `assets/ui/mainmenu-title.png` exists |
-| Title Text (fallback) | `(0, 410, 1920, —)` | 84→**FS_LG**, bold, gold, center |
-| Subtitle | `(0, 330, 1920, —)` | **FS_MD**, light, center |
-| Version | `(0, 1005, 1920, —)` | **FS_SM**, muted, center |
-| START Button | `(CENTER_X - 175, 660, 350, 76)` | Green theme |
-| SETTINGS Button | `(CENTER_X - 175, 760, 350, 76)` | Blue theme |
-| QUIT Button | `(CENTER_X - 175, 860, 350, 76)` | Red theme |
-
-> Button gap = `GAP_LG` (36) + `bh` (76) = 112 vertical spacing
-
----
-
-## 10. Settings (`states/settings.lua`)
-
-| Element | Rect | Font/Style |
-|---------|------|------------|
-| Title | `(0, 120, 1920, —)` | **FS_LG**, bold, gold, center |
-| Subtitle | `(0, 205, 1920, —)` | **FS_MD**, muted, center |
-| Resolution Dropdown | `(CENTER_X - 210, 300, 420, 64)` | Panel/blue theme |
-| Dropdown Popup | `(same x, 300+64+4=368, 420, N*50)` | Items: **FS_MD** |
-| FULLSCREEN Button | `(CENTER_X - 210, 388, 420, 64)` | Green/panel theme |
-| CRT FILTER Button | `(CENTER_X - 210, 476, 250, 64)` | Green/panel theme |
-| RESET CRT Button | `(CENTER_X + 210 - 160, 476, 160, 64)` | Muted theme |
-| CRT Sliders (4) | `startY = 476+64+16 = 556`<br>`each: (CENTER_X - 210, startY + i*68, 420, 68)` | **FS_MD** labels, **FS_SM** values |
-| BACK Button | `y = crtY + 40 + 64 + (enabled ? 4*68+20 : 36)`<br>`(CENTER_X - 210, y, 420, 64)` | Red theme |
-
----
-
-## 11. Victory / Game Over (`states/victory.lua`, `states/game_over.lua`)
-
-| Element | Rect | Font/Style |
-|---------|------|------------|
-| Title | `(0, 120, 1920, —)` | 108→**FS_LG**, bold, gold/red, center |
-| Subtitle | `(0, 240, 1920, —)` | **FS_LG**, green/red, center |
-| Summary Lines | `x = CENTER_X - 450`<br>`y = 360 + i*45`<br>`w = 900` | **FS_MD**, white, left |
-| "Final Deck:" | `(CENTER_X - 450, y+30, 900, —)` | **FS_SM**, muted, left |
-| Deck List | `(CENTER_X - 450, y+75, 900, —)` | **FS_SM**, light, left |
-| MAIN MENU Button | `(CENTER_X - 150, 750, 300, 84)` | Blue theme |
-| QUIT Button | `(CENTER_X - 150, 855, 300, 84)` | Red theme |
-
----
-
-## 12. Layout Tests (`tests/layout_test.lua`)
-
-The following **must pass** (added to `tests/run.lua`):
-
-### 12.1 Rect Intersection Tests
-- No two UI rects on the same screen overlap (except intentional layering: tooltips, float text, selection highlights).
-- For each screen, collect all rects → assert `not Layout.rectsIntersect(a, b)` for all pairs.
-
-### 12.2 Off-Screen Tests
-- All rects satisfy: `x >= 0`, `y >= 0`, `x + w <= VIRTUAL_W`, `y + h <= VIRTUAL_H`.
-- Exception: Scrolled map content (nodes/connections) — only visible portion checked.
-
-### 12.3 Text Overflow Tests
-- For every `love.graphics.printf` / `print` call:
-  - Measure text with `Layout.textWidth` at declared font size.
-  - Assert `textWidth <= rectWidth` (or `VIRTUAL_W` for full-width centered).
-  - If exceeded, `Layout.truncate` must be used in production code.
-
-### 12.4 Extreme Cases
-- **Min window:** 1280×720 (push scaling) — all rects scale proportionally, no clipping.
-- **Max window:** 2560×1440 — same.
-- **Longest relic name:** "Vampiric Chip" / "Safety Helmet" — fits in 300px panel at **FS_LG**.
-- **Longest card name:** "Golden Ticket" — fits in `CARD_W` at **FS_MD**.
-- **Max deck size:** 30 cards — Rest screen shows max 8, others scroll or paginate.
-- **Max relics:** 6 — Battle left panel shows all at 75px spacing (max y = 330 + 5*75 = 705 < 780).
-
-### 12.5 Font Size Compliance
-- Every `Theme.setFont(size, ...)` call uses `size ∈ {22, 33, 44}`.
-- Map: `Theme.getFont(size, style)` → assert size in allowed set.
-
-### 12.6 Table Decoration Scope
-- `Theme.drawTableBackground` called **only** in:
-  - `BattleView:draw()` (table area)
-  - `Menu:draw()` (full screen bg)
-  - `Settings:draw()` (full screen bg)
-  - `Victory:draw()`, `GameOver:draw()` (full screen bg)
-  - `Reward:draw()`, `Shop:draw()`, `EliteReward:draw()`, `RelicPick:draw()`, `Rest:draw()`, `Map:draw()` — **full screen only**, not panels.
-
----
-
-## 13. Migration Checklist (for implementation)
-
-- [ ] Create `ui/layout.lua` with all rects + text helpers
-- [ ] Battle: replace all hardcoded coords with `Layout.Battle.*`
-- [ ] Reward: replace with `Layout.Reward.*`
-- [ ] Shop: replace with `Layout.Shop.*`
-- [ ] Elite Reward: replace with `Layout.EliteReward.*`
-- [ ] Relic Pick: replace with `Layout.RelicPick.*`
-- [ ] Rest: replace with `Layout.Rest.*`
-- [ ] Map: already uses `ui/map_layout.lua` → verify constants match
-- [ ] Menu: replace with `Layout.Menu.*`
-- [ ] Settings: replace with `Layout.Settings.*`
-- [ ] Victory/GameOver: replace with `Layout.EndScreen.*`
-- [ ] Update all `Theme.setFont` calls to use `Layout.FS_SM/MD/LG`
-- [ ] Add `tests/layout_test.lua` with sections 12.1–12.6
-- [ ] Wire into `tests/run.lua`
-- [ ] Run `love . --snapshot` (contact sheet) → verify 0 violations
-
----
-
-## 14. Contact Sheet (`love . --snapshot`)
-
-When implemented, the snapshot command should:
-1. Visit each screen in order: Menu → Settings → Relic Pick → Map → Battle → Reward → Shop → Elite Reward → Rest → Victory → Game Over
-2. Capture PNG at 1920×1080 virtual resolution
-3. Save to `snapshots/<screen>_<timestamp>.png`
-4. Run `layout_test.lua` programmatically and print violations to console
-
-> **Headless note:** If `love .` cannot open a window (CI/headless), the test runner must still execute `layout_test.lua` and report violations. Screenshots are optional but recommended for local review.
+- Tidak ada dua rect "terpisah" yang beririsan; tidak ada rect di luar `{0,0,1280,720}`.
+- Semua teks lolos `getWidth <= lebar kotak - 2 * padding` setelah wrap.
+- Kasus ekstrem wajib diuji: 10 kartu di Table, nama relic dan kartu terpanjang, damage 4 digit, Intent terpanjang, Score Log 12 baris (tampil 5 + "+N MORE"), Shop dengan gold kurang, tooltip di sudut layar.
+- F2 menggambar semua rect region/widget; F3 menyimpan screenshot ke `tmp/`.

@@ -1,6 +1,6 @@
 # REVIEW PACKET — Risk & Reckon
 **Generated**: Sun Nov 22 2026  
-**Branch**: master | **Commit**: 1b78781
+**Branch**: master | **Commit**: 5b34b41
 
 ---
 
@@ -17,17 +17,6 @@
 | S7 | extract core/run.lua + wire states | cef60b5 |
 | S8 | remove hardcoded balance numbers + math.random | fc98ec0 |
 | S9 | layout tests, map_layout_test, OPEN_QUESTIONS update | 5b34b41 |
-| S10 | **CRT toggle fix: push.lua nil shader handling** | 95244ba..46f4774 |
-| S11 | **ui(layout): Battle screen from UI_LAYOUT.md** | 55e7c65 |
-| S12 | **ui(layout): Reward screen from UI_LAYOUT.md** | 68bbde2 |
-| S13 | **ui(layout): Shop screen from UI_LAYOUT.md** | 0e95b17 |
-| S14 | **ui(layout): Relic Pick & Elite Reward from UI_LAYOUT.md** | e478485 |
-| S15 | **ui(layout): Rest screen from UI_LAYOUT.md** | 5bf3ce2 |
-| S16 | **ui(layout): Map screen (header/footer/legend) from UI_LAYOUT.md** | a71e5f8 |
-| S17 | **ui(layout): Menu screen from UI_LAYOUT.md** | 379848d |
-| S18 | **ui(layout): Settings screen from UI_LAYOUT.md** | 803ecde |
-| S19 | **ui(layout): Victory & Game Over screens from UI_LAYOUT.md** | f0b824b |
-| S20 | **ui(layout): Grid alignment fix + layout tests** | 1b78781 |
 
 ---
 
@@ -298,120 +287,6 @@ Result: 27616 passed, 0 failed
 
 ---
 
-## Step 6 — CRT Toggle Fix (S10)
-
-### Masalah
-CRT shader tidak bisa di-toggle off karena `push.lua` memanggil `love.graphics.setShader(nil)` yang men-trigger error, dan `finish()` loop juga mencoba apply nil shader.
-
-### Perbaikan di `lib/push.lua`
-```lua
--- Before: setShader(nil) triggers error
--- After: proper nil handling
-function push:setShader(shader)
-  if shader then
-    love.graphics.setShader(shader)
-  else
-    love.graphics.setShader()  -- valid: clears shader
-  end
-end
-
-function push:finish()
-  -- ... canvas loop ...
-  if self.shader then
-    love.graphics.setShader(self.shader)
-  end
-  -- draw canvas
-  love.graphics.setShader()  -- clear shader
-end
-```
-
-### Perbaikan di `main.lua` & `states/settings.lua`
-```lua
--- main.lua: pass shader only when enabled
-local crtShader = settings.crt and CRT.getShader() or nil
-push:applyShaders({ crtShader })
-
--- settings.lua: toggle calls CRT.applyParams() then rebuilds UI
-function CRT.toggle()
-  CRT.enabled = not CRT.enabled
-  if CRT.enabled then CRT.applyParams() end
-  return CRT.enabled
-end
-```
-
-### Hasil
-- F2 toggle CRT on/off tanpa crash
-- Settings screen slider update real-time tanpa rebuild shader
-- Persisted di `settings.json`
-
----
-
-## Step 7 — UI Layout Implementation (S11-S20)
-
-### Arsitektur Layout
-- **`ui/layout.lua`** — Satu-satunya sumber kebenaran koordinat (virtual 1280x720)
-- **`ui/text.lua`** — Font helpers: S=22, M=33, L=44 (m6x11plus only); wrap, truncate, drawInRect
-- **states/*.lua** — Hanya baca dari `Layout`, tidak ada angka absolut
-
-### Layar yang Dikonversi (11 screens, 1 commit per screen)
-
-| Layar | Commit | Kunci Implementasi |
-|-------|--------|-------------------|
-| Battle | 55e7c65 | Table decoration (felt, center line), Bust Chance panel, Score Breakdown |
-| Reward | 68bbde2 | 3 card pick, Skip button, Gold/Deck count |
-| Shop | 0e95b17 | 4 items + relic, Remove panel, Dropdown resolution |
-| Relic Pick / Elite Reward | e478485 | 3 relic cards shared layout, Confirm button |
-| Rest | 5bf3ce2 | Heal/Upgrade panels, 8-col mini card grid |
-| Map | a71e5f8 | Header (HP/Floor/Gold), Footer (Legend + Scroll hint) |
-| Menu | 379848d | Logo, 3 buttons (Start/Settings/Quit) |
-| Settings | 803ecde | Resolution dropdown, Fullscreen/CRT toggles, CRT sliders |
-| Victory | f0b824b | Panel with run summary, deck list, New Run/Menu buttons |
-| Game Over | f0b824b | Panel with run summary, deck list, New Run/Menu/Quit buttons |
-
-### Prinsip Desain (per UI_LAYOUT.md)
-- **Font**: m6x11plus only at sizes 22/33/44 (S/M/L)
-- **Table decoration**: hanya Battle screen (felt, rounded corners, center line)
-- **No Unicode emojis/arrows** — font lacks glyphs
-- **Grid alignment**: all coordinates multiples of 8px
-- **Text truncation**: wrap → shrink one size → truncate with "..." + tooltip
-- **F2**: draws all rects, **F3**: saves screenshot to tmp/
-
-### Layout Tests (`tests/layout_test.lua` — Section 12)
-1. **Screen bounds**: all rects within 1280x720
-2. **No unintended intersections**: parent-child overlaps allowed (panel → children)
-3. **Grid alignment**: all coords % 8 == 0
-4. **Button min height**: >= 48px
-5. **Outer margin**: 24px from edges (or full-width touching)
-6. **Gutter**: >= 16px between panels
-7. **Font sizes**: only 22, 33, 44 used
-8. **Text helpers**: truncate, wrap, drawInRect exist
-9. **Card/Relic sizes**: from layout presets
-10. **Screen-specific rects**: header, viewport, footer, panels, buttons
-
-### Test Output (Final)
-```
-=== Running T01 Tests: Setup, DataLoader, RNG ===
-=== Running T02 Tests: Deck ===
-=== Running T03 Tests: Scoring ===
-=== Running T04 Tests: Battle Flow & Bust Chance ===
-=== Running T05 Tests: Relic Manager & 6 MVP Relics ===
-=== Running T06 Tests: Special Cards ===
-=== Running T07 Tests: Enemy AI & Boss Phase ===
-=== Running T08 Tests: Map Generation ===
-=== Running T09 Tests: Elite Battle & Rewards ===
-=== Running T16b Tests: Settings Logic ===
-=== Running Map Layout & UI Layout Tests ===
-=== Running Layout Tests ===
-WARN: Intersection Layout.Victory.btnMenu vs Layout.Victory.panel (expected parent-child)
-WARN: Intersection Layout.Shop.removeLabel vs Layout.Shop.removePanel (expected parent-child)
-WARN: Intersection Layout.Settings.btnBack vs Layout.Settings.panel (expected parent-child)
-WARN: Intersection Layout.GameOver.btnMenu vs Layout.GameOver.panel (expected parent-child)
-Layout tests completed.
-Result: 28347 passed, 0 failed
-```
-
----
-
 ## Arsitektur core/ (pure Lua, no love.*)
 
 | File | Fungsi |
@@ -431,51 +306,16 @@ Result: 28347 passed, 0 failed
 
 ---
 
-## Git Log (20 commit terakhir)
-
+## Git Log (10 commit terakhir)
 ```
-1b78781 ui(layout): fix grid alignment (multiples of 8), update layout tests
-f0b824b ui(layout): apply Victory and Game Over screen layouts from UI_LAYOUT.md
-803ecde ui(layout): apply Settings screen layout from UI_LAYOUT.md
-379848d ui(layout): apply Menu screen layout from UI_LAYOUT.md
-a71e5f8 ui(layout): apply Map screen layout (header/footer/legend) from UI_LAYOUT.md
-5bf3ce2 ui(layout): apply Rest screen layout from UI_LAYOUT.md
-e478485 ui(layout): apply Relic Pick and Elite Reward screen layouts from UI_LAYOUT.md
-0e95b17 ui(layout): apply Shop screen layout from UI_LAYOUT.md
-68bbde2 ui(layout): apply Reward screen layout from UI_LAYOUT.md
-55e7c65 ui(layout): apply Battle screen layout from UI_LAYOUT.md
-19236de chore(shader): adjust default CRT warp to 0.10
-4f08e05 fix(crt): properly toggle CRT on/off by passing shader only when enabled
-8818ec0 fix(push): properly handle nil/empty shader in setShader and applyShaders
-1a65fdf fix(push): handle nil shader in canvas loop too
-95244ba fix(push): handle nil shader correctly in finish()
-46f4774 fix(main): pass CRT shader to push:finish() instead of buggy setShader
-0193fce fix(settings): require push locally in CRT toggle callback
-54d0990 docs: update REVIEW_PACKET.md with full evidence for review steps 1-5
-5b34b41 test(layout): add map_layout_test, layout_test, update OPEN_QUESTIONS and wire tests into runner
-fc98ec0 refactor(core): remove hardcoded balance numbers and math.random, load dynamically from json
+5b34b41 test(layout): add map_layout_test, layout_test, update OPEN_QUESTIONS
+fc98ec0 refactor(core): remove hardcoded balance numbers and math.random
+cef60b5 feat(core, states): extract core/run.lua and wire run state management
+b447eab fix(sim): update sim.lua to support procedural map generator and elite enemies
+a63337b feat(states, main): complete state machine and game screens
+8f557ca feat(core, ui): procedural map generator and UI widgets/theme
+c76da43 lib, assets, shaders: dependencies, audio/font assets, CRT/transition shaders
+aa489f2 data: update map, enemies, relics, config
+272a1b4 docs: clean gitignore, remove old prompts, preserve specs
+b875deb UI: pixel-notched 3D buttons, m6x11plus font, map line colors
 ```
-
----
-
-## Definition of Done (MVP) — Status
-
-| Kriteria | Status |
-|----------|--------|
-| 1 run penuh menu → Victory/Game Over tanpa crash | ✅ (all screens wired) |
-| Semua test hijau (core + layout) | ✅ 28,347 passed, 0 failed |
-| Simulator menghasilkan laporan | ✅ 10k runs × 3 seeds |
-| Bust Chance & Score Breakdown tampil di UI | ✅ Battle screen |
-| Virtual resolution 1280x720 fixed | ✅ Layout.W, Layout.H |
-| Font m6x11plus only at 22/33/44 | ✅ Layout.F |
-| Table decoration only Battle | ✅ Theme.drawTableBackground |
-| No hardcode numbers in Lua | ✅ All from data/*.json |
-| Single Scoring.compute | ✅ core/scoring.lua |
-| Event bus for relics | ✅ core/events.lua |
-| Settings persisted (JSON) | ✅ settings.json |
-| CRT toggle F2 works | ✅ push.lua fix |
-| F2 draws rects, F3 saves tmp/ | ✅ Per UI_LAYOUT.md §12 |
-
----
-
-**Kesimpulan**: UI Layout implementation complete per `docs/UI_LAYOUT.md`. All 11 screens converted, centralized layout in `ui/layout.lua`, text helpers in `ui/text.lua`, 28,347 tests passing. Ready for art polish phase.

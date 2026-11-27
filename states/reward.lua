@@ -11,7 +11,6 @@ local CardView = require('ui.card_view')
 local FloatText = require('ui.float_text')
 local Theme = require('ui.theme')
 local TableBG = require('shaders.table_bg')
-local Layout = require('ui.layout')
 
 function Reward.new(game)
     local self = setmetatable({}, Reward)
@@ -67,12 +66,14 @@ end
 function Reward:createButtons()
     self.buttons = {}
     self.cardViews = {}
-    local bw, bh = Layout.Reward.btnW, Layout.Reward.btnH
-    local y = Layout.Reward.btnY
+    local bw, bh = 210, 72
+    local gap = 36
+    local startX = 1920 / 2 - (3 * (CardView.WIDTH + gap) - gap) / 2
+    local y = 710
 
-    for i = 1, 3 do
-        local r = Layout.Reward.takeBtnRect(i, 3)
-        self.buttons[i] = Button.new('TAKE', r.x, r.y, r.w, r.h, function()
+    for i, card in ipairs(self.rewardCards) do
+        local x = startX + (i - 1) * (CardView.WIDTH + gap)
+        self.buttons[i] = Button.new('TAKE', x, y, bw, bh, function()
             self:chooseCard(i)
         end)
         self.buttons[i].theme = {
@@ -85,8 +86,8 @@ function Reward:createButtons()
         }
     end
 
-    local sr = Layout.Reward.skipBtnRect()
-    self.skipButton = Button.new('SKIP (+10 GOLD)', sr.x, sr.y, sr.w, sr.h, function()
+    local skipX = 1920 / 2 - (bw + 100) / 2
+    self.skipButton = Button.new('SKIP (+10 GOLD)', skipX, y + bh + 40, bw + 100, bh, function()
         self:skipReward()
     end)
     self.skipButton.theme = {
@@ -101,9 +102,10 @@ end
 
 function Reward:createCardViews()
     self.cardViews = {}
-    for i = 1, 3 do
-        local r = Layout.Reward.cardRect(i, 3)
-        local cv = CardView.new(self.rewardCards[i].def, r.x, r.y, 0, true)
+    local startX = 1920 / 2 - (3 * (CardView.WIDTH + 36) - 36) / 2
+    local y = 370
+    for i, card in ipairs(self.rewardCards) do
+        local cv = CardView.new(card.def, startX + (i - 1) * (CardView.WIDTH + 36), y, 0, true)
         table.insert(self.cardViews, cv)
     end
 end
@@ -116,7 +118,7 @@ function Reward:chooseCard(index)
         else
             table.insert(self.game.player.deck, card.instance)
         end
-        self.floatText:add('Obtained ' .. card.def.name, Layout.CENTER_X, 330, Theme.colors.green_light, 1.5, 30)
+        self.floatText:add('Obtained ' .. card.def.name, 1920 / 2, 330, Theme.colors.green_light, 1.5, 30)
     end
     self:nextFloor()
 end
@@ -129,11 +131,12 @@ function Reward:skipReward()
     else
         self.game.player.coins = self.game.player.coins + skipCoins
     end
-    self.floatText:add('+' .. skipCoins .. ' Gold', Layout.CENTER_X, 330, Theme.colors.gold, 1.5, 30)
+    self.floatText:add('+' .. skipCoins .. ' Gold', 1920 / 2, 330, Theme.colors.gold, 1.5, 30)
     self:nextFloor()
 end
 
 function Reward:nextFloor()
+    -- Map derives current floor from chosenPath; just return to map
     self.game:changeState('map')
 end
 
@@ -177,21 +180,13 @@ end
 function Reward:draw()
     TableBG.draw()
 
-    local L = Layout.Reward
-
-    Theme.setFont(Layout.FS_LG + 20, 'bold') -- 64 -> use FS_LG (44) + 20 = 64, but we only have 22,33,44
-    -- Use FS_LG (44) for title, but spec says only 22,33,44. Let's use FS_LG
-    Theme.setFont(Layout.FS_LG, 'bold')
+    Theme.setFont(64, 'bold')
     Theme.setColor('text_gold')
-    love.graphics.printf(self.message, L.title.x, L.title.y, L.title.w, 'center')
+    love.graphics.printf(self.message, 0, 90, 1920, 'center')
 
-    Theme.setFont(Layout.FS_MD)
+    Theme.setFont(24)
     Theme.setColor('text_muted')
-    love.graphics.printf('Rewards (pick 1)', L.subtitle.x, L.subtitle.y, L.subtitle.w, 'center')
-
-    Theme.setFont(Layout.FS_LG, 'bold')
-    Theme.setColor('gold')
-    love.graphics.printf('Gold: ' .. self.game.player.coins, L.gold.x, L.gold.y, L.gold.w, 'center')
+    love.graphics.printf('Rewards (pick 1)', 0, 310, 1920, 'center')
 
     for _, cv in ipairs(self.cardViews) do
         cv:draw()
@@ -201,6 +196,10 @@ function Reward:draw()
         btn:draw()
     end
     self.skipButton:draw()
+
+    Theme.setFont(32, 'bold')
+    Theme.setColor('gold')
+    love.graphics.printf('Gold: ' .. self.game.player.coins, 0, 255, 1920, 'center')
 
     self.tooltip:draw()
     Theme.setFont(12)

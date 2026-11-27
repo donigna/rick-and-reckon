@@ -12,7 +12,6 @@ local CardView = require('ui.card_view')
 local FloatText = require('ui.float_text')
 local Theme = require('ui.theme')
 local TableBG = require('shaders.table_bg')
-local Layout = require('ui.layout')
 
 function Shop.new(game)
     local self = setmetatable({}, Shop)
@@ -64,12 +63,14 @@ end
 
 function Shop:createButtons()
     self.buttons = {}
-    local bw, bh = Layout.Shop.buyBtnW, Layout.Shop.buyBtnH
-    local y = Layout.Shop.buyBtnY
+    local bw, bh = 210, 62
+    local gap = 36
+    local startX = 1920 / 2 - (3 * (CardView.WIDTH + gap) - gap) / 2
+    local y = 610
 
-    for i = 1, 3 do
-        local r = Layout.Shop.buyBtnRect(i, 3)
-        self.buttons['card_' .. i] = Button.new('BUY ' .. self.shopCards[i].price, r.x, r.y, r.w, r.h, function()
+    for i, card in ipairs(self.shopCards) do
+        local x = startX + (i - 1) * (CardView.WIDTH + gap)
+        self.buttons['card_' .. i] = Button.new('BUY ' .. card.price, x, y, bw, bh, function()
             self:buyCard(i)
         end)
         self.buttons['card_' .. i].theme = {
@@ -82,21 +83,9 @@ function Shop:createButtons()
         }
     end
 
-    local rrb = Layout.Shop.removeBtnRect(1)
-    self.removeButton = Button.new('REMOVE CARD (' .. self.removePrice .. ')', rrb.x, rrb.y, Layout.Shop.removeBtnW, Layout.Shop.removeBtnH, function()
-        self:openRemoveMenu()
-    end)
-    self.removeButton.theme = {
-        bg = Theme.colors.red_dark,
-        bgHover = Theme.colors.red,
-        bgPressed = Theme.colors.red_light,
-        border = Theme.colors.red,
-        borderHover = Theme.colors.red_light,
-        text = Theme.colors.text_white
-    }
-
-    local rb = Layout.Shop.buyRelicBtn
-    self.buttons.relic = Button.new('BUY ' .. self.shopRelic.price, rb.x, rb.y, rb.w, rb.h,
+    local relicX = 1920 / 2
+    local relicY = 980
+    self.buttons.relic = Button.new('BUY ' .. self.shopRelic.price, relicX - bw / 2, relicY, bw, bh - 20,
         function()
             self:buyRelic()
         end)
@@ -109,8 +98,22 @@ function Shop:createButtons()
         text = Theme.colors.text_white
     }
 
-    local lb = Layout.Shop.leaveBtn
-    self.buttons.exit = Button.new('LEAVE SHOP', lb.x, lb.y, lb.w, lb.h, function()
+    self.removeButton = Button.new('REMOVE CARD (' .. self.removePrice .. ')', 1920 / 2 - (bw + 200) / 2, 695,
+        bw + 200,
+        bh,
+        function()
+            self:openRemoveMenu()
+        end)
+    self.removeButton.theme = {
+        bg = Theme.colors.red_dark,
+        bgHover = Theme.colors.red,
+        bgPressed = Theme.colors.red_light,
+        border = Theme.colors.red,
+        borderHover = Theme.colors.red_light,
+        text = Theme.colors.text_white
+    }
+
+    self.buttons.exit = Button.new('LEAVE SHOP', 1920 - 240, 36, 210, 60, function()
         self:nextFloor()
     end)
     self.buttons.exit.theme = {
@@ -123,19 +126,22 @@ function Shop:createButtons()
 end
 
 function Shop:nextFloor()
+    -- Map derives current floor from chosenPath; just return to map
     self.game:changeState('map')
 end
 
 function Shop:createCardViews()
     self.cardViews = {}
-    for i = 1, 3 do
-        local r = Layout.Shop.cardRect(i, 3)
-        local cv = CardView.new(self.shopCards[i].def, r.x, r.y, 0, true)
+    local startX = 1920 / 2 - (3 * (CardView.WIDTH + 36) - 36) / 2
+    local y = 270
+    for i, card in ipairs(self.shopCards) do
+        local cv = CardView.new(card.def, startX + (i - 1) * (CardView.WIDTH + 36), y, 0, true)
         table.insert(self.cardViews, cv)
     end
 
-    local rp = Layout.Shop.relicPanel
-    self.relicView = { def = self.shopRelic.def, x = rp.x, y = rp.y, w = rp.w, h = rp.h }
+    local relicX = 1920 / 2 - 300
+    local relicY = 450
+    self.relicView = { def = self.shopRelic.def, x = relicX, y = relicY, w = 600, h = 300 }
 end
 
 function Shop:buyCard(index)
@@ -152,12 +158,12 @@ function Shop:buyCard(index)
         end
     end
     if ok then
-        self.floatText:add('Bought ' .. card.def.name, Layout.CENTER_X, 330, Theme.colors.green_light, 1.5, 30)
+        self.floatText:add('Bought ' .. card.def.name, 1920 / 2, 330, Theme.colors.green_light, 1.5, 30)
         self.shopCards[index] = nil
         self.buttons['card_' .. index].enabled = false
         self.buttons['card_' .. index].text = 'SOLD OUT'
     else
-        self.floatText:add('Not enough gold!', Layout.CENTER_X, 330, Theme.colors.red_light, 1.5, 30)
+        self.floatText:add('Not enough gold!', 1920 / 2, 330, Theme.colors.red_light, 1.5, 30)
     end
 end
 
@@ -173,12 +179,12 @@ function Shop:buyRelic()
         end
     end
     if ok then
-        self.floatText:add('Bought ' .. self.shopRelic.def.name, Layout.CENTER_X, 330, Theme.colors.green_light, 1.5, 30)
+        self.floatText:add('Bought ' .. self.shopRelic.def.name, 1920 / 2, 330, Theme.colors.green_light, 1.5, 30)
         self.shopRelic = nil
         self.buttons.relic.enabled = false
         self.buttons.relic.text = 'OWNED'
     else
-        self.floatText:add('Not enough gold!', Layout.CENTER_X, 330, Theme.colors.red_light, 1.5, 30)
+        self.floatText:add('Not enough gold!', 1920 / 2, 330, Theme.colors.red_light, 1.5, 30)
     end
 end
 
@@ -194,17 +200,19 @@ function Shop:openRemoveMenu()
         end
         self:createRemoveButtons()
     else
-        self.floatText:add('Not enough gold!', Layout.CENTER_X, 330, Theme.colors.red_light, 1.5, 30)
+        self.floatText:add('Not enough gold!', 1920 / 2, 330, Theme.colors.red_light, 1.5, 30)
     end
 end
 
 function Shop:createRemoveButtons()
     self.removeButtons = {}
+    local startX = 1920 / 2 - (5 * (CardView.WIDTH + 18) - 18) / 2
+    local y = 600
     local maxShow = math.min(5, #self.removeOptions)
     for i = 1, maxShow do
-        local r = Layout.Shop.removeBtnRect(i, maxShow)
         local opt = self.removeOptions[i]
-        self.removeButtons[i] = Button.new('REMOVE', r.x, r.y, r.w, r.h, function()
+        local x = startX + (i - 1) * (CardView.WIDTH + 18)
+        self.removeButtons[i] = Button.new('REMOVE', x, y + CardView.HEIGHT + 12, 150, 54, function()
             self:removeCard(opt.index)
         end)
         self.removeButtons[i].theme = {
@@ -216,8 +224,7 @@ function Shop:createRemoveButtons()
             text = Theme.colors.text_white
         }
     end
-    local cb = Layout.Shop.cancelBtnRect()
-    self.removeButtons.cancel = Button.new('CANCEL', cb.x, cb.y, cb.w, cb.h, function()
+    self.removeButtons.cancel = Button.new('CANCEL', 1920 / 2 - 120, y + CardView.HEIGHT + 90, 240, 60, function()
         self.removing = false
         self.removeButtons = nil
     end)
@@ -248,12 +255,12 @@ function Shop:removeCard(deckIndex)
         end
     end
     if ok then
-        self.floatText:add('Removed ' .. removed.def.name, Layout.CENTER_X, 330, Theme.colors.gold, 1.5, 30)
+        self.floatText:add('Removed ' .. removed.def.name, 1920 / 2, 330, Theme.colors.gold, 1.5, 30)
         self.removeButton.text = 'REMOVE CARD (' .. self.removePrice .. ')'
         self.removing = false
         self.removeButtons = nil
     else
-        self.floatText:add('Not enough gold!', Layout.CENTER_X, 330, Theme.colors.red_light, 1.5, 30)
+        self.floatText:add('Not enough gold!', 1920 / 2, 330, Theme.colors.red_light, 1.5, 30)
     end
 end
 
@@ -308,42 +315,41 @@ end
 function Shop:draw()
     TableBG.draw()
 
-    local L = Layout.Shop
-
-    Theme.setFont(Layout.FS_LG, 'bold')
+    Theme.setFont(64, 'bold')
     Theme.setColor('text_gold')
-    love.graphics.printf(self.message, L.title.x, L.title.y, L.title.w, 'center')
+    love.graphics.printf(self.message, 0, 90, 1920, 'center')
 
-    Theme.setFont(Layout.FS_LG, 'bold')
+    Theme.setFont(42, 'bold')
     Theme.setColor('gold')
-    love.graphics.print('Gold: ' .. self.game.player.coins, L.gold.x, L.gold.y)
+    love.graphics.print('Gold: ' .. self.game.player.coins, 36, 90)
 
     if self.removing then
-        Theme.setFont(Layout.FS_MD)
+        Theme.setFont(27)
         Theme.setColor('text_light')
-        love.graphics.printf('Select a card to remove (Cost: ' .. self.removePrice .. ')', 0, L.removeInstrY, Layout.VIRTUAL_W, 'center')
+        love.graphics.printf('Select a card to remove (Cost: ' .. self.removePrice .. ')', 0, 20, 1920, 'center')
 
-        local maxShow = math.min(5, #self.removeOptions)
-        for i = 1, maxShow do
-            local r = Layout.Shop.removeCardRect(i, maxShow)
-            local opt = self.removeOptions[i]
-            local cv = CardView.new(opt.instance.def, r.x, r.y, opt.instance.chipBonus, true)
-            cv:draw()
+        for i, opt in ipairs(self.removeOptions) do
+            if i <= 5 then
+                local cv = CardView.new(opt.instance.def,
+                    1920 / 2 - (5 * (CardView.WIDTH + 18) - 18) / 2 + (i - 1) * (CardView.WIDTH + 18), 420,
+                    opt.instance.chipBonus, true)
+                cv:draw()
+            end
         end
 
         for _, btn in pairs(self.removeButtons) do
             btn:draw()
         end
     else
-        Theme.setFont(Layout.FS_MD)
+        Theme.setFont(27)
         Theme.setColor('text_muted')
-        love.graphics.printf('Cards for Sale', L.sectionLabel.x, L.sectionLabel.y, L.sectionLabel.w, 'center')
+        love.graphics.printf('Cards for Sale', 0, 220, 1920, 'center')
 
         for i, cv in ipairs(self.cardViews) do
             cv:draw()
             local card = self.shopCards[i]
             if card then
-                Theme.setFont(Layout.FS_MD, 'bold')
+                Theme.setFont(24, 'bold')
                 Theme.setColor('gold')
                 love.graphics.printf('Price: ' .. card.price, cv.x, cv.y + cv.HEIGHT + 8, cv.WIDTH, 'center')
             end
@@ -355,24 +361,27 @@ function Shop:draw()
             end
         end
 
+        -- Theme.setFont(21)
+        -- Theme.setColor('text_muted')
+        -- love.graphics.printf('Remove Card from Deck', 0, 780, 1920, 'center')
         self.removeButton:draw()
 
         if self.shopRelic then
-            Theme.setFont(Layout.FS_SM)
+            Theme.setFont(21)
             Theme.setColor('text_muted')
-            love.graphics.printf('Relic for Sale', 0, L.relicSectionY, Layout.VIRTUAL_W, 'center')
+            love.graphics.printf('Relic for Sale', 0, 780, 1920, 'center')
 
-            local rp = L.relicPanel
-            Theme.drawPanel(rp.x, rp.y, rp.w, rp.h, Layout.R_XL, 'bg_panel', 'border_gold')
+            local x, y, w, h = 1920 / 2 - 300, 810, 600, 240
+            Theme.drawPanel(x, y, w, h, 15, 'bg_panel', 'border_gold')
 
-            Theme.drawRelicIcon(self.shopRelic.def.id, L.relicIcon.x, L.relicIcon.y, 72)
+            Theme.drawRelicIcon(self.shopRelic.def.id, x + w / 2, y + 60, 72)
 
-            Theme.setFont(Layout.FS_LG, 'bold')
+            Theme.setFont(30, 'bold')
             Theme.setColor('text_gold')
-            love.graphics.printf(self.shopRelic.def.name, rp.x, L.relicNameY, rp.w, 'center')
-            Theme.setFont(Layout.FS_MD)
+            love.graphics.printf(self.shopRelic.def.name, x, y + 120, w, 'center')
+            Theme.setFont(21)
             Theme.setColor('text_light')
-            love.graphics.printf(self.shopRelic.def.description or '', rp.x + 30, L.relicDescY, rp.w - 60, 'center')
+            love.graphics.printf(self.shopRelic.def.description or '', x + 30, y + 195, w - 60, 'center')
 
             self.buttons.relic:draw()
         end

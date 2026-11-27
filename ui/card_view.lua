@@ -2,42 +2,30 @@ local CardView = {}
 CardView.__index = CardView
 
 local Theme = require('ui.theme')
-local Layout = require('ui.layout')
-local Text = require('ui.text')
 
+local CARD_W = 200
+local CARD_H = 300
 local CARD_RADIUS = 6
 
--- Size presets from layout
-local SIZES = {
-    table = Layout.Card.table,
-    pick = Layout.Card.pick,
-    mini = Layout.Card.mini,
-}
-
-function CardView.new(cardDef, x, y, chipBonus, faceUp, shattered, sizePreset)
-    sizePreset = sizePreset or 'table'
-    local size = SIZES[sizePreset] or SIZES.table
+function CardView.new(cardDef, x, y, chipBonus, faceUp, shattered)
     local self = setmetatable({}, CardView)
     self.def = cardDef
     self.x = x or 0
     self.y = y or 0
-    self.w = size.w
-    self.h = size.h
     self.chipBonus = chipBonus or 0
     self.faceUp = faceUp ~= false
     self.selected = false
     self.hovered = false
     self.shattered = shattered or false
-    self.sizePreset = sizePreset
     return self
 end
 
 function CardView:update(mx, my)
-    self.hovered = mx >= self.x and mx <= self.x + self.w and my >= self.y and my <= self.y + self.h
+    self.hovered = mx >= self.x and mx <= self.x + CARD_W and my >= self.y and my <= self.y + CARD_H
 end
 
 function CardView:contains(mx, my)
-    return mx >= self.x and mx <= self.x + self.w and my >= self.y and my <= self.y + self.h
+    return mx >= self.x and mx <= self.x + CARD_W and my >= self.y and my <= self.y + CARD_H
 end
 
 function CardView:draw()
@@ -46,18 +34,18 @@ function CardView:draw()
     if not self.faceUp then
         -- Card back
         Theme.setColor('bg_panel')
-        love.graphics.rectangle('fill', self.x, self.y, self.w, self.h, CARD_RADIUS, CARD_RADIUS)
+        love.graphics.rectangle('fill', self.x, self.y, CARD_W, CARD_H, CARD_RADIUS, CARD_RADIUS)
         Theme.setColor('border_light')
         love.graphics.setLineWidth(2)
-        love.graphics.rectangle('line', self.x, self.y, self.w, self.h, CARD_RADIUS, CARD_RADIUS)
+        love.graphics.rectangle('line', self.x, self.y, CARD_W, CARD_H, CARD_RADIUS, CARD_RADIUS)
         love.graphics.setLineWidth(1)
 
         -- Pattern on back
         Theme.setColor('gold', 0.15)
-        local cx, cy = self.x + self.w / 2, self.y + self.h / 2
-        love.graphics.circle('fill', cx, cy, math.min(self.w, self.h) * 0.2)
+        local cx, cy = self.x + CARD_W / 2, self.y + CARD_H / 2
+        love.graphics.circle('fill', cx, cy, 20)
         Theme.setColor('gold', 0.1)
-        love.graphics.circle('line', cx, cy, math.min(self.w, self.h) * 0.2)
+        love.graphics.circle('line', cx, cy, 20)
 
         love.graphics.setColor(r, g, b, a)
         return
@@ -76,7 +64,7 @@ function CardView:draw()
     else
         Theme.setColor('bg_panel')
     end
-    love.graphics.rectangle('fill', self.x, self.y, self.w, self.h, CARD_RADIUS, CARD_RADIUS)
+    love.graphics.rectangle('fill', self.x, self.y, CARD_W, CARD_H, CARD_RADIUS, CARD_RADIUS)
 
     -- Border
     if isSpecial then
@@ -89,94 +77,89 @@ function CardView:draw()
         Theme.setColor('border_light')
     end
     love.graphics.setLineWidth(self.selected and 3 or (self.hovered and 2 or 1))
-    love.graphics.rectangle('line', self.x, self.y, self.w, self.h, CARD_RADIUS, CARD_RADIUS)
+    love.graphics.rectangle('line', self.x, self.y, CARD_W, CARD_H, CARD_RADIUS, CARD_RADIUS)
     love.graphics.setLineWidth(1)
 
     -- Card content
-    local cx = self.x + self.w / 2
-    local cy = self.y + self.h / 2
-    local pad = math.max(4, self.w * 0.03)
+    local cx = self.x + CARD_W / 2
+    local cy = self.y + CARD_H / 2
 
     -- Top-left: Value
     local val = def.value or 0
     if def.id == 'ace' then val = 'A' end
     Theme.setColor(isSpecial and 'gold' or 'text_white')
-    Theme.setFont(math.max(22, self.w * 0.25), 'bold')
-    love.graphics.print(val, self.x + pad, self.y + pad)
+    Theme.setFont(42, 'bold')
+    love.graphics.print(val, self.x + 6, self.y + 4)
 
     -- Top-right: Suit indicator for number cards
-    local suitSize = math.max(10, self.w * 0.07)
     if def.id:match('^n%d+$') then
         local suits = { 'hearts', 'diamonds', 'clubs', 'spades' }
         local suitIdx = (def.value - 2) % 4 + 1
-        Theme.drawSuit(suits[suitIdx], self.x + self.w - suitSize * 1.5, self.y + pad, suitSize)
+        Theme.drawSuit(suits[suitIdx], self.x + CARD_W - 18, self.y + 6, 14)
     elseif def.id == 'ace' then
-        Theme.drawSuit('hearts', self.x + self.w - suitSize * 1.5, self.y + pad, suitSize)
-        Theme.drawSuit('spades', self.x + self.w - suitSize * 1.5, self.y + pad + suitSize * 1.2, suitSize)
+        Theme.drawSuit('hearts', self.x + CARD_W - 18, self.y + 6, 14)
+        Theme.drawSuit('spades', self.x + CARD_W - 18, self.y + 22, 14)
     end
 
     -- Center: Large icon for special cards, or large number
-    local iconSize = math.max(24, self.w * 0.35)
     if isSpecial then
-        Theme.drawCardIcon(def.id, cx, cy, iconSize)
+        Theme.drawCardIcon(def.id, cx, cy, 36)
     else
         -- Number card: large value
-        Theme.setFont(math.max(33, self.w * 0.4), 'bold')
+        Theme.setFont(62, 'bold')
         Theme.setColor('text_white')
-        love.graphics.printf(tostring(def.value), self.x + pad, cy - iconSize / 2, self.w - 2 * pad, 'center')
+        love.graphics.printf(tostring(def.value), self.x + 4, cy - 16, CARD_W - 8, 'center')
     end
 
     -- Glass crack overlay
     if def.id == 'glass' and self.shattered then
-        Theme.drawGlassCrack(self.x + pad, self.y + pad, self.w - 2 * pad, self.h - 2 * pad, true)
+        Theme.drawGlassCrack(self.x + 4, self.y + 4, CARD_W - 8, CARD_H - 8, true)
     elseif def.id == 'glass' then
         -- Subtle crack indicator
-        Theme.drawGlassCrack(self.x + pad, self.y + pad, self.w - 2 * pad, self.h - 2 * pad, false)
+        Theme.drawGlassCrack(self.x + 4, self.y + 4, CARD_W - 8, CARD_H - 8, false)
     end
 
     -- Bottom stats bar
-    local barH = math.max(50, self.h * 0.2)
-    local barY = self.y + self.h - barH
+    local barY = self.y + CARD_H - 70
     Theme.setColor('bg_dark', 0.8)
-    love.graphics.rectangle('fill', self.x + 2, barY, self.w - 4, barH - 4, 3, 3)
+    love.graphics.rectangle('fill', self.x + 2, barY, CARD_W - 4, 68, 3, 3)
 
     -- Chips
     local baseChips = def.chips
     if baseChips == 'counted_value' then baseChips = 11 end
     local chips = (baseChips or 0) + self.chipBonus
-    local statFont = math.max(16, self.w * 0.13)
-    Theme.setFont(statFont)
+    Theme.setFont(32)
     Theme.setColor('green_light')
-    love.graphics.print('♦ ' .. chips, self.x + pad, barY + 4)
+    love.graphics.print('♦ ' .. chips, self.x + 6, barY + 3)
 
-    Theme.setFont(math.max(14, self.w * 0.1))
+    Theme.setFont(22)
     -- AddMult
     if (def.addMult or 0) > 0 then
         Theme.setColor('orange')
-        love.graphics.print('+' .. def.addMult .. 'M', self.x + pad, barY + barH * 0.55)
+        love.graphics.print('+' .. def.addMult .. 'M', self.x + 6, barY + 40)
     end
 
     -- MulMult
     if (def.mulMult or 1) ~= 1 then
         Theme.setColor('purple')
-        love.graphics.print('×' .. def.mulMult, self.x + self.w - pad - 30, barY + barH * 0.55)
+        love.graphics.print('×' .. def.mulMult, self.x + CARD_W - 30, barY + 40)
     end
 
     -- Upgrade marker
     if self.chipBonus > 0 then
-        Theme.drawUpgradeMarker(self.x + self.w - pad - 18, barY + barH * 0.25, 14)
+        Theme.drawUpgradeMarker(self.x + CARD_W - 18, barY + 16, 14)
     end
 
     -- Exhaust indicator
     if def.exhaust then
         Theme.setColor('red_light', 0.8)
-        love.graphics.printf('EXHAUST', self.x, barY + barH * 0.55, self.w, 'center')
+        love.graphics.printf('EXHAUST', self.x, barY + 40, CARD_W, 'center')
     end
 
     love.graphics.setColor(r, g, b, a)
 end
 
-CardView.WIDTH = SIZES.table.w
-CardView.HEIGHT = SIZES.table.h
+CardView.WIDTH = CARD_W
+CardView.HEIGHT = CARD_H
 
 return CardView

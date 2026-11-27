@@ -11,7 +11,6 @@ local Tooltip = require('ui.tooltip')
 local Theme = require('ui.theme')
 local TableBG = require('shaders.table_bg')
 local MapLayout = require('ui.map_layout')
-local Layout = require('ui.layout')
 
 -- ===== MAP UI CONSTANTS (from config) =====
 local function getMapConfig()
@@ -363,17 +362,19 @@ end
 function Map:draw()
     TableBG.draw()
 
+    local push = require('lib.push')
+
     -- ===== DRAW HEADER (fixed, no scroll) =====
     love.graphics.setScissor(0, 0, C.VIRTUAL_W, C.HEADER_H)
     Theme.drawPanel(0, 0, C.VIRTUAL_W, C.HEADER_H, 0, 'bg_panel', 'border_dark')
 
-    Theme.setFont(Layout.FS_LG, 'bold')
+    Theme.setFont(44, 'bold')
     Theme.setColor('text_gold')
-    love.graphics.printf('EXPEDITION', Layout.Map.headerTitle.x, Layout.Map.headerTitle.y, Layout.Map.headerTitle.w, 'center')
+    love.graphics.printf('EXPEDITION', 0, 18, C.VIRTUAL_W, 'center')
 
-    Theme.setFont(Layout.FS_MD)
+    Theme.setFont(32)
     Theme.setColor('text_light')
-    love.graphics.printf('Floor ' .. self.currentFloor .. ' / 8', Layout.Map.headerFloor.x, Layout.Map.headerFloor.y, Layout.Map.headerFloor.w, 'center')
+    love.graphics.printf('Floor ' .. self.currentFloor .. ' / 8', 0, 68, C.VIRTUAL_W, 'center')
 
     -- Path history
     local pathStr = 'Path: '
@@ -383,9 +384,9 @@ function Map:draw()
         if i < #self.chosenPath then pathStr = pathStr .. '→ ' end
     end
     if #self.chosenPath == 0 then pathStr = 'Path: (start)' end
-    Theme.setFont(Layout.FS_SM)
+    Theme.setFont(24)
     Theme.setColor('text_muted')
-    love.graphics.printf(pathStr, Layout.Map.headerPath.x, Layout.Map.headerPath.y, Layout.Map.headerPath.w, 'center')
+    love.graphics.printf(pathStr, 40, 104, C.VIRTUAL_W - 80, 'center')
 
     love.graphics.setScissor()
 
@@ -465,7 +466,7 @@ function Map:draw()
         love.graphics.setLineWidth(1)
 
         -- Node icon
-        local iconSize = (node.type == "boss") and Layout.FS_LG or Layout.FS_MD
+        local iconSize = (node.type == "boss") and 36 or 24
         Theme.setFont(iconSize, 'bold')
         Theme.setColor(textCol)
         local icon = self:getNodeIcon(node)
@@ -500,35 +501,35 @@ function Map:draw()
     Theme.drawPanel(0, footerY, C.VIRTUAL_W, C.FOOTER_H, 0, 'bg_panel', 'border_light')
 
     -- Run info
-    Theme.setFont(Layout.FS_MD, 'bold')
+    Theme.setFont(34)
     Theme.setColor('text_gold')
-    love.graphics.printf('RUN STATUS', Layout.Map.footerTitle.x, Layout.Map.footerTitle.y, Layout.Map.footerTitle.w, 'center')
+    love.graphics.printf('RUN STATUS', 0, footerY + 12, C.VIRTUAL_W, 'center')
 
-    Theme.setFont(Layout.FS_MD)
+    Theme.setFont(28)
     Theme.setColor('text_light')
     local relicName = (self.game.startingRelics[1] and DataLoader.get().relicsById[self.game.startingRelics[1]].name) or
         'None'
     love.graphics.printf('HP: ' .. self.game.player.hp .. '/' .. self.game.player.maxHp ..
         '   |   Gold: ' .. self.game.player.coins ..
-        '   |   Relic: ' .. relicName, Layout.Map.footerStats.x, Layout.Map.footerStats.y, Layout.Map.footerStats.w, 'center')
+        '   |   Relic: ' .. relicName, 40, footerY + 60, C.VIRTUAL_W - 80, 'center')
 
     -- Scroll hint
-    Theme.setFont(Layout.FS_SM)
+    Theme.setFont(24)
     Theme.setColor('text_muted')
     local scrollPct = C.maxScroll > 0 and math.floor((self.scrollY / C.maxScroll) * 100) or 0
-    local hint = 'Scroll: Wheel / Drag / \226\134\134\226\135\134  \194\183  '
+    local hint = 'Scroll: Wheel / Drag / ↑↓  •  '
     if C.maxScroll > 0 then
         hint = hint .. 'Position: ' .. scrollPct .. '%'
     else
         hint = hint .. 'Fit to screen'
     end
-    love.graphics.printf(hint, Layout.Map.footerHint.x, Layout.Map.footerHint.y, Layout.Map.footerHint.w, 'center')
+    love.graphics.printf(hint, 0, footerY + 100, C.VIRTUAL_W, 'center')
 
     love.graphics.setScissor()
 
     -- Tooltip on top of everything
     self.tooltip:draw()
-    Theme.setFont(12)
+    Theme.setFont(24)
 end
 
 return Map
